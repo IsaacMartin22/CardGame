@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Align;
 import io.github.starterproject.actions.RamAction;
+import io.github.starterproject.actions.RumbleAction;
 
 public class PlayerActor extends Group {
     private static final float IMAGE_SIZE = 400f;
@@ -55,12 +56,7 @@ public class PlayerActor extends Group {
     }
 
     private void startIdleAnimation() {
-        textureImage.addAction(Actions.forever(Actions.sequence(
-            Actions.moveBy(-1.5f * velocity * velocity, 0f, 0.05f),
-            Actions.moveBy(3f * velocity * velocity, velocity * velocity, 0.1f),
-            Actions.moveBy(-1.5f * velocity * velocity, -velocity * velocity, 0.05f),
-            Actions.delay(0.8f)
-        )));
+        textureImage.addAction(new RumbleAction(velocity));
     }
 
     public void setStats(int currentHealth, int maxHealth, int currentBlock, int velocity) {
@@ -97,6 +93,7 @@ public class PlayerActor extends Group {
     }
 
     private void layoutActor() {
+        textureImage.setRotation(0f);
         float contentWidth = getWidth();
         textureImage.setPosition((contentWidth - textureImage.getWidth()) / 2f, LABEL_HEIGHT * 2f + LABEL_SPACING + PADDING);
         healthLabel.setBounds(0f, LABEL_HEIGHT + PADDING, contentWidth, LABEL_HEIGHT);
