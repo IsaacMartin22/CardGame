@@ -13,7 +13,11 @@ public class Boss extends MapNode {
     }
 
     public Boss() {
-        this.entity = randomEnum(BossEntity.class);
+        this(new java.util.Random());
+    }
+
+    public Boss(java.util.Random random) {
+        this.entity = randomEnum(BossEntity.class, random);
     }
 
     @Override

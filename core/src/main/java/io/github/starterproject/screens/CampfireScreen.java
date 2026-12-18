@@ -44,6 +44,7 @@ public class CampfireScreen implements Screen {
         continueButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                game.logEvent("NODE", "Campfire", java.util.Collections.singletonList("Continue"), "Continue");
                 game.screenStack.pop();
                 dispose();
             }

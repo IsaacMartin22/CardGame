@@ -103,6 +103,12 @@ public class MapScreen implements Screen {
         }
 
         game.nodeEntrySnapshot = RunSave.capture(game);
+        game.currentNodeIndex = game.level.nodes.indexOf(node);
+        java.util.List<String> available = new ArrayList<>();
+        for (MapNode candidate : game.level.nodes) {
+            if (canOpenNode(candidate)) available.add(candidate.describe());
+        }
+        game.logEvent("MAP", "Chose next location", available, node.describe());
         node.visited = true;
         switch (node.getNodeType()) {
             case ENEMY:

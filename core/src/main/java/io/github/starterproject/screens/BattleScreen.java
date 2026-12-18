@@ -42,12 +42,12 @@ import io.github.starterproject.game.status.Status;
 import io.github.starterproject.game.status.Vulnerable;
 import io.github.starterproject.game.status.Weak;
 import io.github.starterproject.map.Enemy;
+import io.github.starterproject.game.RunRecord;
 import io.github.starterproject.map.MapNodeType;
 import io.github.starterproject.overlays.DebugOverlay;
 import io.github.starterproject.overlays.RunInfoOverlay;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 public class BattleScreen implements Screen {
     private static final float ATTACK_SOUND_VOLUME = 0.5f;
@@ -96,6 +96,7 @@ public class BattleScreen implements Screen {
         this.stage = new Stage(new ScreenViewport());
         this.battle = new Battle(game, new BattleEnemy());
         this.battle.initializePiles(game.deck);
+        game.logEvent("BATTLE", "Battle started (" + type + ")");
         int initialDrawCount = this.battle.drawCards(Hand.HAND_LIMIT);
 
         String backgroundFilename = REGULAR_ENEMY_BACKGROUNDS[0];
@@ -207,6 +208,7 @@ public class BattleScreen implements Screen {
                     return;
                 }
                 playingCardAnimation = true;
+                logPlay("End turn");
                 enemyActor.ramPlayer(playerActor.getX(), () -> {
                     int damageTaken = battle.endPlayerTurn();
                     playerActor.showDamage(damageTaken);
@@ -217,9 +219,11 @@ public class BattleScreen implements Screen {
                 }, () -> {
                     playingCardAnimation = false;
                     if (battle.getBattleResult() == Battle.BattleResult.DEFEAT) {
+                        recordBattleOutcome(battle.getBattleResult());
                         game.screenStack.push(new DeathScreen(game));
                     }
                     else if (battle.getBattleResult() == Battle.BattleResult.VICTORY) {
+                        recordBattleOutcome(battle.getBattleResult());
                         game.screenStack.push(new VictoryScreen(game, BattleScreen.this));
                     }
                     else {
@@ -366,11 +370,13 @@ public class BattleScreen implements Screen {
 
         int blockBeforePlay = battle.getPlayerBlock();
         int enemyHealthBeforePlay = battle.getEnemyHealth();
+        List<String> handBeforePlay = handNames();
         boolean played = battle.playCardFromHand(selectedHandIndex);
         if (!played) {
             handActor.layoutHandCards();
             return false;
         }
+        game.logEvent("PLAY", "Turn action", withEndTurn(handBeforePlay), selectedCard.getName());
         boolean shouldPlayAttackSound = battle.getEnemyHealth() < enemyHealthBeforePlay;
         int damageDealt = Math.max(0, enemyHealthBeforePlay - battle.getEnemyHealth());
         boolean shouldPlayBlockSound = battle.getPlayerBlock() > blockBeforePlay;
@@ -445,10 +451,40 @@ public class BattleScreen implements Screen {
     private void finalizePlayedCard(Battle.BattleResult battleResult) {
         playingCardAnimation = false;
         if (battleResult == Battle.BattleResult.DEFEAT) {
+            recordBattleOutcome(battleResult);
             game.screenStack.push(new DeathScreen(game));
         }
         else if (battleResult == Battle.BattleResult.VICTORY) {
+            recordBattleOutcome(battleResult);
             game.screenStack.push(new VictoryScreen(game, this));
+        }
+    }
+
+    private List<String> handNames() {
+        List<String> names = new ArrayList<>();
+        for (Card card : battle.getHand().getCards()) {
+            names.add(card.getName());
+        }
+        return names;
+    }
+
+    private List<String> withEndTurn(List<String> handNames) {
+        List<String> options = new ArrayList<>(handNames);
+        options.add("End turn");
+        return options;
+    }
+
+    private void logPlay(String chosen) {
+        game.logEvent("PLAY", "Turn action", withEndTurn(handNames()), chosen);
+    }
+
+    private void recordBattleOutcome(Battle.BattleResult result) {
+        boolean won = result == Battle.BattleResult.VICTORY;
+        game.logEvent("BATTLE", (won ? "Battle won" : "Battle lost") + " - HP " + game.player.currentHP + "/" + game.player.maxHP);
+        if (!won) {
+            game.endRun(RunRecord.DEFEAT);
+        } else if (type == MapNodeType.BOSS) {
+            game.endRun(RunRecord.COMPLETED);
         }
     }
 
@@ -519,7 +555,8 @@ public class BattleScreen implements Screen {
     }
 
     private String getRandomEnemyBackground() {
-        int randomIndex = ThreadLocalRandom.current().nextInt(REGULAR_ENEMY_BACKGROUNDS.length);
+        int randomIndex = game.runRandom.stream("background", game.level.number, game.currentNodeIndex)
+            .nextInt(REGULAR_ENEMY_BACKGROUNDS.length);
         return REGULAR_ENEMY_BACKGROUNDS[randomIndex];
     }
 }

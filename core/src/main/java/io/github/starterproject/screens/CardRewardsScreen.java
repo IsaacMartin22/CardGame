@@ -23,6 +23,7 @@ import io.github.starterproject.cards.Search;
 import io.github.starterproject.cards.Shelter;
 import io.github.starterproject.cards.Skewer;
 import io.github.starterproject.cards.Sunder;
+import io.github.starterproject.game.CardRewards;
 import io.github.starterproject.game.TheGameClass;
 import io.github.starterproject.overlays.RunInfoOverlay;
 
@@ -63,7 +64,11 @@ public class CardRewardsScreen implements Screen {
         Table cardRow = new Table();
         cardRow.defaults().pad(18f);
 
-        for (Card card : createCardChoices()) {
+        final List<Card> choices = createCardChoices();
+        final List<String> optionNames = new ArrayList<>();
+        for (Card choice : choices) optionNames.add(choice.getName());
+        optionNames.add("Skip");
+        for (Card card : choices) {
             final CardActor cardActor = new CardActor(card, game.skin, game.assets);
             cardActor.setTouchable(Touchable.enabled);
             cardActor.setOrigin(Align.center);
@@ -90,6 +95,7 @@ public class CardRewardsScreen implements Screen {
                         return;
                     }
                     picked = true;
+                    game.logEvent("CARD_REWARD", "Card reward", optionNames, card.getName());
                     game.deck.addCardToDeck(card);
                     game.screenStack.pop();
                     dispose();
@@ -106,6 +112,7 @@ public class CardRewardsScreen implements Screen {
                     return;
                 }
                 picked = true;
+                game.logEvent("CARD_REWARD", "Card reward", optionNames, "Skip");
                 game.screenStack.pop();
                 dispose();
             }
@@ -164,19 +171,7 @@ public class CardRewardsScreen implements Screen {
     }
 
     private List<Card> createCardChoices() {
-        List<Supplier<Card>> pool = new ArrayList<>();
-        pool.add(Skewer::new);
-        pool.add(Shelter::new);
-        pool.add(Search::new);
-        pool.add(Sunder::new);
-        pool.add(Debilitate::new);
-
-        List<Card> choices = new ArrayList<>();
-        Collections.shuffle(pool);
-        for (int i = 0; i < 3; i++) {
-            choices.add(pool.get(i % pool.size()).get());
-        }
-        Collections.shuffle(choices);
-        return choices;
+        return CardRewards.generateChoices(
+            game.runRandom.stream("cardreward", game.level.number, game.currentNodeIndex));
     }
 }

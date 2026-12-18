@@ -25,6 +25,16 @@ public class VictoryScreen implements Screen {
     private final Texture dimTexture;
     private final RunInfoOverlay runInfoOverlay;
 
+    private final java.util.Set<String> claimed = new java.util.HashSet<>();
+
+    private java.util.List<String> remainingRewards() {
+        java.util.List<String> options = new java.util.ArrayList<>();
+        for (String reward : new String[] {"Gold", "Card Selection"}) {
+            if (!claimed.contains(reward)) options.add(reward);
+        }
+        return options;
+    }
+
     public VictoryScreen(final TheGameClass game, BattleScreen battleScreen) {
         this.game = game;
         this.backgroundScreen = battleScreen;
@@ -71,6 +81,8 @@ public class VictoryScreen implements Screen {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (!rewardOne.isDisabled()) {
+                    game.logEvent("REWARD", "Battle reward", remainingRewards(), "Gold");
+                    claimed.add("Gold");
                     game.player.gold += 5;
                 }
                 rewardOne.setDisabled(true);
@@ -82,6 +94,8 @@ public class VictoryScreen implements Screen {
             @Override
             public void clicked(InputEvent event, float x, float y) {
                 if (!rewardTwo.isDisabled()) {
+                    game.logEvent("REWARD", "Battle reward", remainingRewards(), "Card Selection");
+                    claimed.add("Card Selection");
                     game.screenStack.push(new CardRewardsScreen(game));
                 }
                 rewardTwo.setDisabled(true);

@@ -7,7 +7,11 @@ public class Ancient extends MapNode {
     }
 
     public Ancient() {
-        this.entity = randomEnum(AncientEntity.class);
+        this(new java.util.Random());
+    }
+
+    public Ancient(java.util.Random random) {
+        this.entity = randomEnum(AncientEntity.class, random);
     }
 
     @Override

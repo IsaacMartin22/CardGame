@@ -32,6 +32,13 @@ public class TheGameClass extends Game {
     public Player player;
     public RunInfo runInfo;
     public Difficulty difficulty;
+    public RunRandom runRandom;
+    /** The history entry for the run in progress; null when there is no run. */
+    public RunRecord runRecord;
+    /** Index in level.nodes of the node currently being played; used to derive per-node random streams. */
+    public int currentNodeIndex;
+    /** True for the headless instances the simulator creates; they never touch files. */
+    public boolean simulated;
     public float masterVolume = 1f;
     public float musicVolume = 0.7f;
     private Preferences preferences;
@@ -45,7 +52,8 @@ public class TheGameClass extends Game {
         this.stage = new Stage(new ScreenViewport());
         this.deck = new Deck();
         this.screenStack = new ScreenStack(this);
-        this.level = new Level();
+        this.runRandom = RunRandom.fresh();
+        this.level = new Level(runRandom.stream("level", 1));
         this.player = new Player();
         this.runInfo = new RunInfo();
         this.difficulty = new Difficulty();
@@ -86,6 +94,44 @@ public class TheGameClass extends Game {
         }
     }
 
+    /** Starts a brand-new run with a fresh seed. Any saved run is erased and recorded as abandoned. */
+    public void startNewRun() {
+        RunSave previous = RunSave.read();
+        if (previous != null) {
+            RunHistory.finishIfInProgress(previous.runId, RunRecord.ABANDONED);
+        }
+        RunSave.delete();
+        reset();
+        runRecord = RunHistory.begin(runRandom.code(), player.character.name());
+    }
+
+    /** Appends a decision (or notable occurrence) to the current run's history. */
+    public void logEvent(String category, String title, java.util.List<String> options, String chosen) {
+        if (runRecord == null) return;
+        RunRecord.Event event = new RunRecord.Event();
+        event.floor = level.number;
+        event.category = category;
+        event.title = title;
+        if (options != null) event.options.addAll(options);
+        event.chosen = chosen;
+        runRecord.events.add(event);
+        if (!simulated) RunHistory.flush();
+    }
+
+    public void logEvent(String category, String title) {
+        logEvent(category, title, null, null);
+    }
+
+    /** Marks the current run as finished. Finished runs can no longer be continued. */
+    public void endRun(String outcome) {
+        if (runRecord != null) {
+            runRecord.outcome = outcome;
+            runRecord.endedAt = System.currentTimeMillis();
+            RunHistory.flush();
+        }
+        RunSave.delete();
+    }
+
     /** State captured when the current map node was entered; saved instead of live state if the player quits mid-node. */
     public RunSave nodeEntrySnapshot;
 
@@ -111,9 +157,11 @@ public class TheGameClass extends Game {
 
     public void reset() {
         nodeEntrySnapshot = null;
+        runRecord = null;
+        runRandom = RunRandom.fresh();
         player.reset();
         deck.reset();
-        level.reset();
+        level.reset(runRandom.stream("level", 1));
         runInfo.reset();
     }
 

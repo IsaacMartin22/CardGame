@@ -47,6 +47,7 @@ public class AncientScreen implements Screen {
         moveOnButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                game.logEvent("NODE", "Ancient", java.util.Collections.singletonList("Move On"), "Move On");
                 game.screenStack.pop();
             }
         });

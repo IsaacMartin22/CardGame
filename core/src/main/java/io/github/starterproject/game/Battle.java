@@ -23,11 +23,13 @@ public class Battle {
     private final List<Card> discardPile;
     private final List<Card> exhaustPile;
 
+    private final java.util.Random random;
     private Turn turn;
     private int lastCardsDrawn;
 
     public Battle(TheGameClass game, BattleEnemy enemy) {
         this.game = game;
+        this.random = game.runRandom.stream("battle", game.level.number, game.currentNodeIndex);
         game.player.currentBlock = 0;
         this.enemy = enemy;
         this.hand = new Hand();
@@ -45,7 +47,7 @@ public class Battle {
 
         if (deck != null && deck.getCards() != null) {
             drawPile.addAll(deck.getCards());
-            Collections.shuffle(drawPile);
+            Collections.shuffle(drawPile, random);
         }
     }
 
@@ -59,7 +61,7 @@ public class Battle {
             if (drawPile.isEmpty() && !discardPile.isEmpty()) {
                 drawPile.addAll(discardPile);
                 discardPile.clear();
-                Collections.shuffle(drawPile);
+                Collections.shuffle(drawPile, random);
             }
 
             if (drawPile.isEmpty()) {

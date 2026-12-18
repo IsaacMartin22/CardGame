@@ -8,8 +8,12 @@ public class Enemy extends MapNode {
         SLIME,
     }
 
-     public Enemy() {
-        this.entity = randomEnum(EnemyEntity.class);
+    public Enemy() {
+        this(new java.util.Random());
+    }
+
+    public Enemy(java.util.Random random) {
+        this.entity = randomEnum(EnemyEntity.class, random);
     }
 
     @Override

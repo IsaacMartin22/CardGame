@@ -17,7 +17,7 @@ public class Treasure extends MapNode {
 
     @Override
     public String getName() {
-        return "Campfire";
+        return "Treasure";
     }
 
     @Override

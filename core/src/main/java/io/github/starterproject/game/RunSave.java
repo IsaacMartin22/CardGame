@@ -19,6 +19,12 @@ public class RunSave {
         public boolean visited;
     }
 
+    /** Seed code and history id of the run, so the run can keep its seed and history after loading. */
+    public String seed;
+    public String runId;
+    /** How many history events existed when this snapshot was taken; later ones are discarded on load. */
+    public int eventCount;
+
     public String character;
     public int currentHP;
     public int maxHP;
@@ -36,6 +42,11 @@ public class RunSave {
 
     public static RunSave capture(TheGameClass game) {
         RunSave save = new RunSave();
+        save.seed = game.runRandom.code();
+        if (game.runRecord != null) {
+            save.runId = game.runRecord.id;
+            save.eventCount = game.runRecord.events.size();
+        }
         Player player = game.player;
         save.character = player.character.name();
         save.currentHP = player.currentHP;
@@ -64,6 +75,16 @@ public class RunSave {
     }
 
     public void apply(TheGameClass game) {
+        game.runRandom = seed != null ? RunRandom.fromCode(seed) : RunRandom.fresh();
+        game.runRecord = RunHistory.find(runId);
+        if (game.runRecord != null) {
+            // Anything that happened after this snapshot is replayed, so drop it from the history.
+            java.util.List<RunRecord.Event> events = game.runRecord.events;
+            while (events.size() > eventCount) events.remove(events.size() - 1);
+            game.runRecord.outcome = RunRecord.IN_PROGRESS;
+            game.runRecord.endedAt = 0;
+            RunHistory.flush();
+        }
         Player player = game.player;
         player.character = Player.Character.valueOf(character);
         player.currentHP = currentHP;

@@ -40,6 +40,7 @@ public class TreasureScreen implements Screen {
         resume.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                game.logEvent("NODE", "Treasure", java.util.Collections.singletonList("Resume"), "Resume");
                 game.screenStack.pop();
                 dispose();
             }

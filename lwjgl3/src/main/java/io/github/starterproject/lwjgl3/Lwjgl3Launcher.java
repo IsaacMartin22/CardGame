@@ -8,14 +8,6 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import io.github.starterproject.game.TheGameClass;
 import org.lwjgl.system.Platform;
 
-import javax.imageio.ImageIO;
-import java.awt.AWTException;
-import java.awt.Image;
-import java.awt.SystemTray;
-import java.awt.TrayIcon;
-import java.io.IOException;
-import java.net.URL;
-
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
     public static void main(String[] args) {

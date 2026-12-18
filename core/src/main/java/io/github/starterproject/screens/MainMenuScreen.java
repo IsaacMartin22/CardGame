@@ -68,6 +68,8 @@ public class MainMenuScreen implements Screen {
 
         continueButton = new TextButton("CONTINUE", buttonStyle);
         TextButton playButton = new TextButton("PLAY", buttonStyle);
+        TextButton historyButton = new TextButton("RUN HISTORY", buttonStyle);
+        TextButton simulatorButton = new TextButton("SIMULATOR", buttonStyle);
         TextButton settingsButton = new TextButton("SETTINGS", buttonStyle);
         TextButton quitButton = new TextButton("QUIT", buttonStyle);
 
@@ -81,21 +83,29 @@ public class MainMenuScreen implements Screen {
         table.row();
         table.row();
         table.row();
-        continueCell = table.add(continueButton).width(400).height(100).pad(30).left();
+        continueCell = table.add(continueButton).width(400).height(80).pad(10).left();
         table.row();
-        table.add(playButton).width(400).height(100).pad(30).left();
+        table.add(playButton).width(400).height(80).pad(10).left();
         table.row();
-        table.add(settingsButton).width(400).height(100).pad(30).left();
+        table.add(historyButton).width(400).height(80).pad(10).left();
         table.row();
-        table.add(quitButton).width(400).height(100).pad(30).left();
+        table.add(simulatorButton).width(400).height(80).pad(10).left();
+        table.row();
+        table.add(settingsButton).width(400).height(80).pad(10).left();
+        table.row();
+        table.add(quitButton).width(400).height(80).pad(10).left();
 
         continueButton.getLabel().setAlignment(Align.left);
         playButton.getLabel().setAlignment(Align.left);
+        historyButton.getLabel().setAlignment(Align.left);
+        simulatorButton.getLabel().setAlignment(Align.left);
         settingsButton.getLabel().setAlignment(Align.left);
         quitButton.getLabel().setAlignment(Align.left);
 
         continueButton.getLabel().setFontScale(0.6f);
         playButton.getLabel().setFontScale(0.6f);
+        historyButton.getLabel().setFontScale(0.6f);
+        simulatorButton.getLabel().setFontScale(0.6f);
         settingsButton.getLabel().setFontScale(0.6f);
         quitButton.getLabel().setFontScale(0.6f);
 
@@ -125,6 +135,20 @@ public class MainMenuScreen implements Screen {
             }
         });
 
+        historyButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.screenStack.push(new RunHistoryScreen(game));
+            }
+        });
+
+        simulatorButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                game.screenStack.push(new SimulatorScreen(game));
+            }
+        });
+
         settingsButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -145,8 +169,7 @@ public class MainMenuScreen implements Screen {
     }
 
     private void startNewRun() {
-        RunSave.delete();
-        game.reset();
+        game.startNewRun();
         game.screenStack.push(new MapScreen(game, true));
         music.stop();
     }
@@ -200,7 +223,7 @@ public class MainMenuScreen implements Screen {
     private void updateContinueButton() {
         boolean hasSave = RunSave.exists();
         continueButton.setVisible(hasSave);
-        continueCell.height(hasSave ? 100 : 0).pad(hasSave ? 30 : 0);
+        continueCell.height(hasSave ? 80 : 0).pad(hasSave ? 10 : 0);
         continueCell.getTable().invalidate();
     }
 

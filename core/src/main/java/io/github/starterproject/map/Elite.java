@@ -8,8 +8,12 @@ public class Elite extends MapNode {
         SLIME,
     }
 
-     public Elite() {
-        this.entity = randomEnum(EliteEntity.class);
+    public Elite() {
+        this(new java.util.Random());
+    }
+
+    public Elite(java.util.Random random) {
+        this.entity = randomEnum(EliteEntity.class, random);
     }
 
     @Override
