@@ -47,7 +47,6 @@ public class SettingsScreen implements Screen {
         TextButton controls = new TextButton("Controls", game.skin);
         TextButton credits = new TextButton("Credits", game.skin);
         TextButton saveAndQuit = new TextButton("Save and Quit", game.skin);
-        TextButton quitButton = new TextButton("Quit", game.skin);
         Slider masterVolume = new Slider(0f, 1f, 0.01f, false, game.skin);
         Slider musicVolume = new Slider(0f, 1f, 0.01f, false, game.skin);
         masterVolume.setValue(game.masterVolume);
@@ -69,10 +68,10 @@ public class SettingsScreen implements Screen {
         modal.add(controls);
         modal.row();
         modal.add(credits);
-        modal.row();
-        modal.add(saveAndQuit);
-        modal.row();
-        modal.add(quitButton);
+        if (!(backgroundScreen instanceof MainMenuScreen)) {
+            modal.row();
+            modal.add(saveAndQuit);
+        }
 
         Table root = new Table();
         root.setFillParent(true);
@@ -121,15 +120,9 @@ public class SettingsScreen implements Screen {
         saveAndQuit.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                game.saveRun(!(backgroundScreen instanceof MapScreen));
                 game.screenStack.popToRoot();
                 dispose();
-            }
-        });
-
-        quitButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                Gdx.app.exit();
             }
         });
     }

@@ -30,6 +30,8 @@ public class CreditsScreen implements Screen {
         String creditsText = "Game developed by Isaac Martin\n";
         creditsText += "Music: Icy Realm (7 and 8) by The Cynic Project / pixelsphere.org / cynicmusic.com\n";
 
+        creditsText += "Icons: game-icons.net - icons by Lorc, Delapouite, Willdabeast and Skoll (CC BY 3.0)\n";
+
         credits.setText(creditsText);
         table.add(credits).pad(10);
         table.row();

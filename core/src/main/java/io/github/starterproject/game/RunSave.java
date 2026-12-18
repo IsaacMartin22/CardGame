@@ -1,0 +1,176 @@
+package io.github.starterproject.game;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.utils.Json;
+import io.github.starterproject.cards.*;
+import io.github.starterproject.map.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Serializable snapshot of an in-progress run, plus helpers to read/write it on disk. */
+public class RunSave {
+    private static final String SAVE_PATH = ".sleigh-the-spire/run.json";
+
+    public static class NodeSave {
+        public String type;
+        public String entity;
+        public boolean visited;
+    }
+
+    public String character;
+    public int currentHP;
+    public int maxHP;
+    public int currentBlock;
+    public int gold;
+    public int velocity;
+
+    public int floor;
+    public int potionSlots;
+    public int ascension;
+
+    public int levelNumber;
+    public List<NodeSave> nodes = new ArrayList<>();
+    public List<String> deck = new ArrayList<>();
+
+    public static RunSave capture(TheGameClass game) {
+        RunSave save = new RunSave();
+        Player player = game.player;
+        save.character = player.character.name();
+        save.currentHP = player.currentHP;
+        save.maxHP = player.maxHP;
+        save.currentBlock = player.currentBlock;
+        save.gold = player.gold;
+        save.velocity = player.getVelocity();
+
+        save.floor = game.runInfo.floor;
+        save.potionSlots = game.runInfo.potionSlots;
+        save.ascension = game.runInfo.ascension;
+
+        save.levelNumber = game.level.number;
+        for (MapNode node : game.level.nodes) {
+            NodeSave nodeSave = new NodeSave();
+            nodeSave.type = node.getNodeType().name();
+            nodeSave.entity = entityName(node);
+            nodeSave.visited = node.visited;
+            save.nodes.add(nodeSave);
+        }
+
+        for (Card card : game.deck.getCards()) {
+            save.deck.add(card.getClass().getSimpleName());
+        }
+        return save;
+    }
+
+    public void apply(TheGameClass game) {
+        Player player = game.player;
+        player.character = Player.Character.valueOf(character);
+        player.currentHP = currentHP;
+        player.maxHP = maxHP;
+        player.currentBlock = currentBlock;
+        player.gold = gold;
+        player.setVelocity(Math.max(1, velocity));
+
+        game.runInfo.floor = floor;
+        game.runInfo.potionSlots = potionSlots;
+        game.runInfo.ascension = ascension;
+
+        game.level.number = levelNumber;
+        game.level.nodes.clear();
+        for (NodeSave nodeSave : nodes) {
+            MapNode node = createNode(nodeSave);
+            node.visited = nodeSave.visited;
+            game.level.nodes.add(node);
+        }
+
+        game.deck.getCards().clear();
+        for (String cardName : deck) {
+            game.deck.addCard(createCard(cardName));
+        }
+    }
+
+    private static String entityName(MapNode node) {
+        if (node instanceof Enemy) return ((Enemy) node).entity.name();
+        if (node instanceof Elite) return ((Elite) node).entity.name();
+        if (node instanceof Boss) return ((Boss) node).entity.name();
+        if (node instanceof Ancient) return ((Ancient) node).entity.name();
+        return null;
+    }
+
+    private static MapNode createNode(NodeSave s) {
+        switch (MapNodeType.valueOf(s.type)) {
+            case ENEMY: {
+                Enemy n = new Enemy();
+                n.entity = Enemy.EnemyEntity.valueOf(s.entity);
+                return n;
+            }
+            case ELITE: {
+                Elite n = new Elite();
+                n.entity = Elite.EliteEntity.valueOf(s.entity);
+                return n;
+            }
+            case BOSS: {
+                Boss n = new Boss();
+                n.entity = Boss.BossEntity.valueOf(s.entity);
+                return n;
+            }
+            case ANCIENT: {
+                Ancient n = new Ancient();
+                n.entity = Ancient.AncientEntity.valueOf(s.entity);
+                return n;
+            }
+            case TREASURE: return new Treasure();
+            case MERCHANT: return new Merchant();
+            case CAMPFIRE: return new Campfire();
+            default: throw new IllegalArgumentException("Unsupported saved node type: " + s.type);
+        }
+    }
+
+    private static Card createCard(String name) {
+        switch (name) {
+            case "Debilitate": return new Debilitate();
+            case "Defend": return new Defend();
+            case "Quickstep": return new Quickstep();
+            case "Search": return new Search();
+            case "Shelter": return new Shelter();
+            case "Skewer": return new Skewer();
+            case "Strike": return new Strike();
+            case "Sunder": return new Sunder();
+            default: throw new IllegalArgumentException("Unknown saved card: " + name);
+        }
+    }
+
+    private static FileHandle file() {
+        return Gdx.files.external(SAVE_PATH);
+    }
+
+    public static boolean exists() {
+        return file().exists();
+    }
+
+    public void write() {
+        Json json = new Json();
+        json.setIgnoreUnknownFields(true);
+        file().writeString(json.prettyPrint(this), false, "UTF-8");
+    }
+
+    /** Returns the saved run, or null if there is none or it can't be read. */
+    public static RunSave read() {
+        try {
+            FileHandle file = file();
+            if (!file.exists()) return null;
+            Json json = new Json();
+            json.setIgnoreUnknownFields(true);
+            return json.fromJson(RunSave.class, file.readString("UTF-8"));
+        } catch (Exception e) {
+            Gdx.app.error("RunSave", "Could not read saved run", e);
+            return null;
+        }
+    }
+
+    public static void delete() {
+        FileHandle file = file();
+        if (file.exists()) file.delete();
+    }
+}

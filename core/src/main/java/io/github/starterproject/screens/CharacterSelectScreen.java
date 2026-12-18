@@ -27,13 +27,10 @@ public class CharacterSelectScreen implements Screen {
 
         TextButton resumeButton = new TextButton("Resume", game.skin);
         TextButton saveAndQuit = new TextButton("Save and Quit", game.skin);
-        TextButton quitButton = new TextButton("Quit", game.skin);
 
         table.add(resumeButton).width(200).height(60).pad(10);
         table.row();
         table.add(saveAndQuit).width(200).height(60).pad(10);
-        table.row();
-        table.add(quitButton).width(200).height(60).pad(10);
 
         stage.addActor(table);
 
@@ -48,15 +45,9 @@ public class CharacterSelectScreen implements Screen {
         saveAndQuit.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
+                game.saveRun(true);
                 game.screenStack.popToRoot();
                 dispose();
-            }
-        });
-
-        quitButton.addListener(new ClickListener() {
-            @Override
-            public void clicked(InputEvent event, float x, float y) {
-                Gdx.app.exit();
             }
         });
     }

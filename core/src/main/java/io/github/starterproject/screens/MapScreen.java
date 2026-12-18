@@ -11,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import io.github.starterproject.game.RunSave;
 import io.github.starterproject.game.TheGameClass;
 import io.github.starterproject.map.MapNode;
 import io.github.starterproject.actors.MapNodeActor;
@@ -101,6 +102,7 @@ public class MapScreen implements Screen {
             return;
         }
 
+        game.nodeEntrySnapshot = RunSave.capture(game);
         node.visited = true;
         switch (node.getNodeType()) {
             case ENEMY:
@@ -149,6 +151,7 @@ public class MapScreen implements Screen {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
+        game.nodeEntrySnapshot = null; // back on the map: no node in progress
         for (int i = 0; i < mapNodeActors.size(); i++) {
             mapNodeActors.get(i).setNextLocation(canOpenNode(game.level.nodes.get(i)));
         }

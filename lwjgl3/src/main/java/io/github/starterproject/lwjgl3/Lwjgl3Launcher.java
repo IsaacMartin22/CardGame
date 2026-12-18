@@ -6,6 +6,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Window;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import io.github.starterproject.game.TheGameClass;
+import org.lwjgl.system.Platform;
 
 import javax.imageio.ImageIO;
 import java.awt.AWTException;
@@ -41,25 +42,31 @@ public class Lwjgl3Launcher {
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        // Initialize the Windows taskbar icon before entering fullscreen.
-        configuration.setInitialVisible(false);
         configuration.setWindowedMode(1280, 720);
-
         //// You can change these files; they are in lwjgl3/src/main/resources/ .
         //// They can also be loaded from the root of assets/ .
         configuration.setWindowIcon("logo.png");
-        configuration.setWindowListener(new Lwjgl3WindowAdapter() {
-            @Override
-            public void created(Lwjgl3Window window) {
-                WindowsTaskbar.setWindowIcons(window);
-                window.postRunnable(() -> {
-                    if (!Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode())) {
-                        throw new IllegalStateException("Could not enter fullscreen mode.");
-                    }
-                    window.setVisible(true);
-                });
-            }
-        });
+
+        if (Platform.get() == Platform.WINDOWS) {
+            // Windows workaround: create the window hidden so the taskbar icon can be set, then enter
+            // fullscreen and show it.
+            configuration.setInitialVisible(false);
+            configuration.setWindowListener(new Lwjgl3WindowAdapter() {
+                @Override
+                public void created(Lwjgl3Window window) {
+                    WindowsTaskbar.setWindowIcons(window);
+                    window.postRunnable(() -> {
+                        if (!Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode())) {
+                            throw new IllegalStateException("Could not enter fullscreen mode.");
+                        }
+                        window.setVisible(true);
+                    });
+                }
+            });
+        } else {
+            // macOS/Linux: no hidden-window workaround; start directly in fullscreen on the primary monitor.
+            configuration.setFullscreenMode(Lwjgl3ApplicationConfiguration.getDisplayMode());
+        }
 
         //// This could improve compatibility with Windows machines with buggy OpenGL drivers, Macs
         //// with Apple Silicon that have to emulate compatibility with OpenGL anyway, and more.

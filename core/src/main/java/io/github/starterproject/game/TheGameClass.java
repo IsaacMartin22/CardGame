@@ -86,7 +86,31 @@ public class TheGameClass extends Game {
         }
     }
 
+    /** State captured when the current map node was entered; saved instead of live state if the player quits mid-node. */
+    public RunSave nodeEntrySnapshot;
+
+    public void saveRun(boolean inNode) {
+        RunSave save = (inNode && nodeEntrySnapshot != null) ? nodeEntrySnapshot : RunSave.capture(this);
+        save.write();
+    }
+
+    /** Loads the saved run into the game state. Returns false if there is no readable save. */
+    public boolean loadRun() {
+        RunSave save = RunSave.read();
+        if (save == null) return false;
+        try {
+            reset();
+            save.apply(this);
+            return true;
+        } catch (Exception e) {
+            Gdx.app.error("RunSave", "Saved run is corrupt", e);
+            reset();
+            return false;
+        }
+    }
+
     public void reset() {
+        nodeEntrySnapshot = null;
         player.reset();
         deck.reset();
         level.reset();

@@ -9,14 +9,18 @@ import com.badlogic.gdx.graphics.g2d.DistanceFieldFont;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import io.github.starterproject.game.RunSave;
 import io.github.starterproject.game.TheGameClass;
 
 public class MainMenuScreen implements Screen {
@@ -26,6 +30,8 @@ public class MainMenuScreen implements Screen {
     private final DistanceFieldFont titleFont;
     private final DistanceFieldFont buttonFont;
     private final ShaderProgram titleShader;
+    private final TextButton continueButton;
+    private final Cell<TextButton> continueCell;
 
     public MainMenuScreen(final TheGameClass game) {
         this.game = game;
@@ -60,6 +66,7 @@ public class MainMenuScreen implements Screen {
         buttonStyle.over = game.skin.newDrawable("white", Color.PURPLE);
         buttonStyle.disabled = null;
 
+        continueButton = new TextButton("CONTINUE", buttonStyle);
         TextButton playButton = new TextButton("PLAY", buttonStyle);
         TextButton settingsButton = new TextButton("SETTINGS", buttonStyle);
         TextButton quitButton = new TextButton("QUIT", buttonStyle);
@@ -74,16 +81,20 @@ public class MainMenuScreen implements Screen {
         table.row();
         table.row();
         table.row();
+        continueCell = table.add(continueButton).width(400).height(100).pad(30).left();
+        table.row();
         table.add(playButton).width(400).height(100).pad(30).left();
         table.row();
         table.add(settingsButton).width(400).height(100).pad(30).left();
         table.row();
         table.add(quitButton).width(400).height(100).pad(30).left();
 
+        continueButton.getLabel().setAlignment(Align.left);
         playButton.getLabel().setAlignment(Align.left);
         settingsButton.getLabel().setAlignment(Align.left);
         quitButton.getLabel().setAlignment(Align.left);
 
+        continueButton.getLabel().setFontScale(0.6f);
         playButton.getLabel().setFontScale(0.6f);
         settingsButton.getLabel().setFontScale(0.6f);
         quitButton.getLabel().setFontScale(0.6f);
@@ -94,8 +105,23 @@ public class MainMenuScreen implements Screen {
         playButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                game.screenStack.push(new MapScreen(game, true));
-                music.stop();
+                if (RunSave.exists()) {
+                    showNewRunWarning(titleStyle, buttonStyle);
+                } else {
+                    startNewRun();
+                }
+            }
+        });
+
+        continueButton.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (game.loadRun()) {
+                    game.screenStack.push(new MapScreen(game, true));
+                    music.stop();
+                } else {
+                    updateContinueButton();
+                }
             }
         });
 
@@ -118,6 +144,66 @@ public class MainMenuScreen implements Screen {
         music.setLooping(true);
     }
 
+    private void startNewRun() {
+        RunSave.delete();
+        game.reset();
+        game.screenStack.push(new MapScreen(game, true));
+        music.stop();
+    }
+
+    /** Modal confirmation shown when starting a new run would erase the saved one. */
+    private void showNewRunWarning(Label.LabelStyle labelStyle, TextButton.TextButtonStyle buttonStyle) {
+        Image dim = new Image(game.skin.newDrawable("white", new Color(0f, 0f, 0f, 0.7f)));
+        dim.setTouchable(Touchable.enabled); // swallow clicks on the menu behind
+
+        Label warning = new Label("STARTING A NEW RUN WILL ERASE YOUR SAVED RUN.\nTHIS CANNOT BE UNDONE.", labelStyle);
+        warning.setAlignment(Align.center);
+        warning.setFontScale(0.45f);
+        warning.setColor(Color.SALMON);
+
+        TextButton confirm = new TextButton("ERASE AND START", buttonStyle);
+        TextButton cancel = new TextButton("CANCEL", buttonStyle);
+        confirm.getLabel().setFontScale(0.45f);
+        cancel.getLabel().setFontScale(0.45f);
+
+        Table modal = new Table(game.skin);
+        modal.setBackground(game.skin.newDrawable("white", new Color(0.08f, 0.08f, 0.12f, 1f)));
+        modal.add(warning).colspan(2).pad(30).padBottom(10);
+        modal.row();
+        modal.add(confirm).width(420).height(90).pad(20);
+        modal.add(cancel).width(300).height(90).pad(20);
+
+        Table root = new Table();
+        root.add(modal);
+
+        Stack overlay = new Stack();
+        overlay.setFillParent(true);
+        overlay.add(dim);
+        overlay.add(root);
+        stage.addActor(overlay);
+
+        confirm.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                overlay.remove();
+                startNewRun();
+            }
+        });
+        cancel.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                overlay.remove();
+            }
+        });
+    }
+
+    private void updateContinueButton() {
+        boolean hasSave = RunSave.exists();
+        continueButton.setVisible(hasSave);
+        continueCell.height(hasSave ? 100 : 0).pad(hasSave ? 30 : 0);
+        continueCell.getTable().invalidate();
+    }
+
     private void openSettings() {
         game.screenStack.push(new SettingsScreen(game));
     }
@@ -138,6 +224,7 @@ public class MainMenuScreen implements Screen {
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
+        updateContinueButton();
         music.play();
     }
 

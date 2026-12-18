@@ -1,0 +1,7 @@
+{
+  "name": "cardgame-icon-builder",
+  "private": true,
+  "description": "Builds the standardized flat/outlined game icons from game-icons.net SVGs (CC BY 3.0).",
+  "scripts": { "build": "node build_icons.js" },
+  "dependencies": { "@resvg/resvg-js": "^2.6.2" }
+}
