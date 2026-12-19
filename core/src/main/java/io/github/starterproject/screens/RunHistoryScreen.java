@@ -581,7 +581,9 @@ public class RunHistoryScreen implements Screen {
 
         List<List<RunRecord.Event>> chapters = new ArrayList<>();
         for (RunRecord.Event event : run.events) {
-            if ("MAP".equals(event.category) || chapters.isEmpty()) {
+            boolean startsChapter = chapters.isEmpty() || "ACT".equals(event.category)
+                || ("MAP".equals(event.category) && !isActOnly(chapters.get(chapters.size() - 1)));
+            if (startsChapter) {
                 chapters.add(new ArrayList<RunRecord.Event>());
             }
             chapters.get(chapters.size() - 1).add(event);
@@ -592,6 +594,11 @@ public class RunHistoryScreen implements Screen {
 
         specs.add(epiloguePage(run));
         return specs;
+    }
+
+    /** True for a chapter that holds only an "Act n begins" marker; the next location joins it. */
+    private boolean isActOnly(List<RunRecord.Event> chapter) {
+        return chapter.size() == 1 && "ACT".equals(chapter.get(0).category);
     }
 
     private PageSpec summaryPage(RunRecord run) {
@@ -635,7 +642,7 @@ public class RunHistoryScreen implements Screen {
             facts.append("Simulated run (replayed from its seed)\n");
         }
         facts.append("Character: ").append(prettify(run.character));
-        facts.append("\nFloor reached: ").append(run.floorReached());
+        facts.append("\nAct reached: ").append(run.floorReached());
         facts.append("\nLocations visited: ").append(locations);
         facts.append("\nBattles won: ").append(battlesWon);
         facts.append("\nCards played: ").append(cardsPlayed);
@@ -656,7 +663,7 @@ public class RunHistoryScreen implements Screen {
         String text;
         switch (run.outcome) {
             case RunRecord.DEFEAT:
-                text = "The sled lost control and the run ended in defeat on floor " + run.floorReached() + ".";
+                text = "The sled lost control and the run ended in defeat in Act " + run.floorReached() + ".";
                 break;
             case RunRecord.COMPLETED:
                 text = "The final boss fell. The run was completed.";
@@ -701,9 +708,17 @@ public class RunHistoryScreen implements Screen {
                     type = chosen.contains(" ") ? chosen.substring(0, chosen.indexOf(' ')) : chosen;
                     title = prettify(chosen);
                     List<Block> unit = new ArrayList<>();
-                    unit.add(bannerBlock(type, "Floor " + floor + ": " + title));
+                    unit.add(bannerBlock(type, "Act " + floor + ": " + title));
                     unit.add(ruleBlock());
                     unit.add(flowBlock(optionChips("Paths:", prettifyAll(event.options), title), 10f));
+                    units.add(unit);
+                    break;
+                }
+                case "ACT": {
+                    title = event.title;
+                    List<Block> unit = new ArrayList<>();
+                    unit.add(bannerBlock("", event.title));
+                    unit.add(ruleBlock());
                     units.add(unit);
                     break;
                 }
@@ -750,7 +765,7 @@ public class RunHistoryScreen implements Screen {
             units.add(turnUnit(++turnNumber, hand, played, turnEnded));
         }
 
-        String footer = "Floor " + floor + ": " + title;
+        String footer = "Act " + floor + ": " + title;
         PageSpec page = new PageSpec(footer);
         specs.add(page);
         for (List<Block> unit : units) {

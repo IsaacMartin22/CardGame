@@ -1,6 +1,7 @@
 package io.github.starterproject.sim;
 
 import io.github.starterproject.cards.Card;
+import io.github.starterproject.cards.StatCard;
 import io.github.starterproject.game.Battle;
 import io.github.starterproject.game.BattleEnemy;
 import io.github.starterproject.game.CardRewards;
@@ -31,12 +32,13 @@ public final class RunSimulator {
     private static final int MAX_TURNS_PER_BATTLE = 200;
     private static final Map<String, Integer> STARTING_COUNTS = countCards(new Deck().getCards());
     private static final List<String> GREEDY_ORDER = Arrays.asList(
-        "Search", "Quickstep", "Sunder", "Debilitate", "Skewer", "Strike", "Shelter", "Defend");
+        "Search", "Quickstep", "Skewer", "Strike", "Shelter", "Defend");
 
     private RunSimulator() {}
 
     public static class BattleResult {
-        public int nodeIndex;
+        /** Which fight of the run this was (0 = first), across all acts. */
+        public int ordinal;
         public boolean won;
         public int hpLost;
         public int turns;
@@ -45,7 +47,7 @@ public final class RunSimulator {
     }
 
     public static class RewardResult {
-        public int nodeIndex;
+        public int ordinal;
         public List<String> offered = new ArrayList<>();
         /** Null when the reward was skipped. */
         public String picked;
@@ -56,7 +58,7 @@ public final class RunSimulator {
         public int finalHp;
         public int battlesWon;
         public int turns;
-        public int pickedMask;
+        public long pickedMask;
         public final List<BattleResult> battles = new ArrayList<>();
         public final List<RewardResult> rewards = new ArrayList<>();
         public RunRecord record;
@@ -85,6 +87,25 @@ public final class RunSimulator {
         }
 
         boolean dead = false;
+        for (int act = 1; act <= Level.MAX_ACTS && !dead; act++) {
+            if (act > 1) {
+                game.advanceAct();
+            }
+            dead = playAct(game, cohort, bot, botRandom, result);
+        }
+
+        result.finalHp = dead ? 0 : Math.max(0, game.player.currentHP);
+        result.completed = !dead;
+        if (result.record != null) {
+            result.record.outcome = dead ? RunRecord.DEFEAT : RunRecord.COMPLETED;
+            result.record.endedAt = System.currentTimeMillis();
+        }
+        return result;
+    }
+
+    /** Plays every node of the current act in order. Returns true if the player died. */
+    private static boolean playAct(TheGameClass game, CohortConfig cohort, BotStyle bot, Random botRandom, Result result) {
+        boolean dead = false;
         List<MapNode> nodes = game.level.nodes;
         for (int index = nodes.size() - 1; index >= 0 && !dead; index--) {
             MapNode node = nodes.get(index);
@@ -98,7 +119,7 @@ public final class RunSimulator {
                 case ENEMY:
                 case ELITE:
                 case BOSS: {
-                    boolean won = fight(game, node, bot, botRandom, result, index);
+                    boolean won = fight(game, node, bot, botRandom, result);
                     if (!won) {
                         dead = true;
                         break;
@@ -114,13 +135,7 @@ public final class RunSimulator {
             }
         }
 
-        result.finalHp = dead ? 0 : Math.max(0, game.player.currentHP);
-        result.completed = !dead;
-        if (result.record != null) {
-            result.record.outcome = dead ? RunRecord.DEFEAT : RunRecord.COMPLETED;
-            result.record.endedAt = System.currentTimeMillis();
-        }
-        return result;
+        return dead;
     }
 
     private static void logNode(TheGameClass game, String title, String button) {
@@ -128,13 +143,13 @@ public final class RunSimulator {
     }
 
     /** Returns true if the player won the fight. */
-    private static boolean fight(TheGameClass game, MapNode node, BotStyle bot, Random botRandom, Result result, int nodeIndex) {
+    private static boolean fight(TheGameClass game, MapNode node, BotStyle bot, Random botRandom, Result result) {
         BattleResult stats = new BattleResult();
-        stats.nodeIndex = nodeIndex;
+        stats.ordinal = result.battles.size();
         stats.pickedCopies = pickedCopies(game.deck.getCards());
         int hpBefore = game.player.currentHP;
 
-        Battle battle = new Battle(game, new BattleEnemy());
+        Battle battle = new Battle(game, BattleEnemy.forAct(game.level.number));
         battle.initializePiles(game.deck);
         battle.drawCards(Hand.HAND_LIMIT);
         game.logEvent("BATTLE", "Battle started (" + node.getNodeType() + ")");
@@ -145,7 +160,7 @@ public final class RunSimulator {
             int plays = 0;
             while (outcome == Battle.BattleResult.ONGOING && plays < MAX_PLAYS_PER_TURN) {
                 List<Card> hand = battle.getHand().getCards();
-                int choice = choosePlay(bot, hand, botRandom);
+                int choice = choosePlay(bot, hand, battle, botRandom);
                 if (choice < 0) {
                     break;
                 }
@@ -214,36 +229,57 @@ public final class RunSimulator {
         options.add("Skip");
         game.logEvent("CARD_REWARD", "Card reward", options, picked == null ? "Skip" : picked.getName());
         RewardResult reward = new RewardResult();
-        reward.nodeIndex = nodeIndex;
+        reward.ordinal = result.battles.size() - 1;
         for (Card choice : choices) reward.offered.add(choice.getName());
         if (picked != null) {
             reward.picked = picked.getName();
             game.deck.addCardToDeck(picked);
             int poolIndex = CardRewards.POOL_NAMES.indexOf(reward.picked);
-            if (poolIndex >= 0) result.pickedMask |= 1 << poolIndex;
+            if (poolIndex >= 0) result.pickedMask |= 1L << poolIndex;
         }
         result.rewards.add(reward);
     }
 
-    private static int choosePlay(BotStyle bot, List<Card> hand, Random random) {
-        if (hand.isEmpty()) {
+    private static int choosePlay(BotStyle bot, List<Card> hand, Battle battle, Random random) {
+        List<Integer> playable = new ArrayList<>();
+        for (int i = 0; i < hand.size(); i++) {
+            if (battle.canPlay(hand.get(i))) playable.add(i);
+        }
+        if (playable.isEmpty()) {
             return -1;
         }
         if (bot == BotStyle.RANDOM) {
-            int pick = random.nextInt(hand.size() + 1);
-            return pick == hand.size() ? -1 : pick;
+            int pick = random.nextInt(playable.size() + 1);
+            return pick == playable.size() ? -1 : playable.get(pick);
         }
         int best = -1;
-        int bestRank = Integer.MAX_VALUE;
-        for (int i = 0; i < hand.size(); i++) {
-            int rank = GREEDY_ORDER.indexOf(hand.get(i).getName());
-            if (rank < 0) rank = GREEDY_ORDER.size();
+        double bestRank = Double.MAX_VALUE;
+        for (int i : playable) {
+            double rank = greedyPriority(hand.get(i));
             if (rank < bestRank) {
                 bestRank = rank;
                 best = i;
             }
         }
         return best;
+    }
+
+    /** Lower plays earlier: draw, then speed-ups, then attacks (efficient first), then block, then anything harmful. */
+    private static double greedyPriority(Card card) {
+        int named = GREEDY_ORDER.indexOf(card.getName());
+        if (named >= 0) {
+            return named;
+        }
+        if (card instanceof StatCard) {
+            StatCard s = (StatCard) card;
+            double efficiency = Math.min(0.99, 1.0 / (s.cost + 1));
+            if (s.attack > 0 && s.block >= 0 && s.velocity >= 0) return 2.0 + (1.0 - Math.min(0.99, s.attack / 20.0)) * 1.5 + efficiency * 0.01;
+            if (s.draw > 0 && s.attack == 0 && s.block >= 0 && s.velocity >= 0) return 0.5;
+            if (s.velocity > 0 && s.attack == 0 && s.block >= 0) return 1.5;
+            if (s.block > 0 && s.attack == 0 && s.velocity >= 0) return 4.0 + (1.0 - Math.min(0.99, s.block / 20.0));
+            return 8.0; // mixed or costly cards: play only once the useful ones are done
+        }
+        return 9.0; // unknown cards (e.g. Dynamite) last
     }
 
     private static List<String> handNames(List<Card> hand) {

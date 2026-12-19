@@ -26,6 +26,8 @@ public class MapScreen implements Screen {
     private final Stage stage;
     private final List<MapNodeActor> mapNodeActors = new ArrayList<>();
     private boolean locked;
+    private final Table nodeTable = new Table();
+    private int shownGeneration = -1;
     final DebugOverlay debugOverlay;
     final RunInfoOverlay runInfoOverlay;
 
@@ -42,25 +44,41 @@ public class MapScreen implements Screen {
         Image mapBackground = new Image(game.assets.get("backgrounds/map.jpg", Texture.class));
         mapBackground.setPosition(game.stage.getWidth() / 2, game.stage.getHeight() / 2, Align.center);
 
-        Table table = new Table();
-        table.setFillParent(true);
-        table.top().center();
+        nodeTable.setFillParent(true);
+        nodeTable.top().center();
 
         stage.addActor(mapBackground);
-
-        for (MapNode node : game.level.nodes) {
-            MapNodeActor actor = new MapNodeActor(node, this::openNode, game.skin);
-            mapNodeActors.add(actor);
-            table.add(actor).width(75).height(75).pad(10);
-            table.row();
-        }
+        populateNodes();
 
         this.debugOverlay = new DebugOverlay(stage, game.skin, game);
         this.runInfoOverlay = new RunInfoOverlay(game);
         stage.addActor(runInfoOverlay);
 
-        stage.addActor(table);
+        stage.addActor(nodeTable);
 
+    }
+
+    /** (Re)builds the column of map nodes for the current act, shrinking the nodes so long acts still fit. */
+    private void populateNodes() {
+        nodeTable.clearChildren();
+        mapNodeActors.clear();
+        int count = Math.max(1, game.level.nodes.size());
+        float available = Gdx.graphics.getHeight() - 90f;
+        float size = Math.max(24f, Math.min(75f, available / count - 12f));
+        float pad = Math.min(10f, size * 0.15f);
+        for (MapNode node : game.level.nodes) {
+            MapNodeActor actor = new MapNodeActor(node, this::openNode, game.skin);
+            mapNodeActors.add(actor);
+            nodeTable.add(actor).width(size).height(size).pad(pad);
+            nodeTable.row();
+        }
+        shownGeneration = game.level.generation;
+    }
+
+    private void refreshNextLocations() {
+        for (int i = 0; i < mapNodeActors.size() && i < game.level.nodes.size(); i++) {
+            mapNodeActors.get(i).setNextLocation(canOpenNode(game.level.nodes.get(i)));
+        }
     }
 
     public boolean isLocked() {
@@ -152,15 +170,18 @@ public class MapScreen implements Screen {
     @Override
     public void resize(int width, int height) {
         stage.getViewport().update(width, height, true);
+        populateNodes();
+        refreshNextLocations();
     }
 
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
         game.nodeEntrySnapshot = null; // back on the map: no node in progress
-        for (int i = 0; i < mapNodeActors.size(); i++) {
-            mapNodeActors.get(i).setNextLocation(canOpenNode(game.level.nodes.get(i)));
+        if (shownGeneration != game.level.generation) {
+            populateNodes(); // a new act started while this screen was covered
         }
+        refreshNextLocations();
     }
 
     @Override

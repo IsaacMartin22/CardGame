@@ -94,7 +94,7 @@ public class BattleScreen implements Screen {
         this.game = game;
         this.type = type;
         this.stage = new Stage(new ScreenViewport());
-        this.battle = new Battle(game, new BattleEnemy());
+        this.battle = new Battle(game, BattleEnemy.forAct(game.level.number));
         this.battle.initializePiles(game.deck);
         game.logEvent("BATTLE", "Battle started (" + type + ")");
         int initialDrawCount = this.battle.drawCards(Hand.HAND_LIMIT);
@@ -265,7 +265,7 @@ public class BattleScreen implements Screen {
         ScreenUtils.clear(Color.BLACK);
 
         playerActor.setStats(battle.getPlayerHealth(), battle.getPlayerMaxHealth(), battle.getPlayerBlock(),
-            battle.getPlayerVelocity());
+            battle.getPlayerVelocity(), battle.getEnergy(), Battle.ENERGY_PER_TURN);
         enemyActor.setStats(battle.getEnemyHealth(), battle.getEnemyMaxHealth(), battle.getEnemyBlock());
         if (!enemyDefeatFadeStarted && battle.getEnemyHealth() <= 0) {
             enemyDefeatFadeStarted = true;
@@ -483,12 +483,15 @@ public class BattleScreen implements Screen {
         game.logEvent("BATTLE", (won ? "Battle won" : "Battle lost") + " - HP " + game.player.currentHP + "/" + game.player.maxHP);
         if (!won) {
             game.endRun(RunRecord.DEFEAT);
-        } else if (type == MapNodeType.BOSS) {
+        } else if (type == MapNodeType.BOSS && game.level.number >= io.github.starterproject.map.Level.MAX_ACTS) {
             game.endRun(RunRecord.COMPLETED);
         }
     }
 
     void leaveAfterVictory() {
+        if (type == MapNodeType.BOSS) {
+            game.advanceAct(); // defeating an act's boss starts the next act (nothing happens after the last one)
+        }
         leavingBattle = true;
         stage.cancelTouchFocus();
         Gdx.input.setInputProcessor(null);
@@ -504,7 +507,8 @@ public class BattleScreen implements Screen {
         if (card.getType() == CardType.ATTACK) {
             return CardFlickAction.Target.ENEMY;
         }
-        if (card instanceof Defend || card instanceof Shelter) {
+        if (card instanceof Defend || card instanceof Shelter
+            || (card instanceof io.github.starterproject.cards.StatCard && ((io.github.starterproject.cards.StatCard) card).block > 0)) {
             return CardFlickAction.Target.PLAYER;
         }
         return null;

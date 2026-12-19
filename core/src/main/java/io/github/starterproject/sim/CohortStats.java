@@ -4,7 +4,7 @@ import io.github.starterproject.game.CardRewards;
 
 /** Everything aggregated for one cohort of simulated runs. */
 public class CohortStats {
-    public static final int STRATA = 16;
+    public static final int STRATA = 32;
     public static final int METRIC_HP_LOST = 0;
     public static final int METRIC_TURNS = 1;
     public static final int METRIC_LOSS = 2;
@@ -19,9 +19,9 @@ public class CohortStats {
     public final Acc turns = new Acc();
 
     private final int cards = CardRewards.POOL_NAMES.size();
-    /** [stratum = battle node][card][has picked copies ? 1 : 0][metric] */
+    /** [stratum = fight number in the run][card][has picked copies ? 1 : 0][metric] */
     private final Acc[][][][] battle = newAcc(STRATA, cards, 2, 3);
-    /** [stratum = reward node][card][picked ? 1 : 0][metric], only for rewards where the card was offered. */
+    /** [stratum = reward number in the run][card][picked ? 1 : 0][metric], only for rewards where the card was offered. */
     private final Acc[][][][] reward = newAcc(STRATA, cards, 2, 2);
     public final int[] offered = new int[cards];
     public final int[] picked = new int[cards];
@@ -44,7 +44,7 @@ public class CohortStats {
         turns.add(result.turns);
 
         for (RunSimulator.BattleResult b : result.battles) {
-            int s = Math.min(STRATA - 1, b.nodeIndex);
+            int s = Math.min(STRATA - 1, b.ordinal);
             for (int c = 0; c < cards; c++) {
                 int has = b.pickedCopies[c] > 0 ? 1 : 0;
                 battle[s][c][has][METRIC_HP_LOST].add(b.hpLost);
@@ -53,7 +53,7 @@ public class CohortStats {
             }
         }
         for (RunSimulator.RewardResult r : result.rewards) {
-            int s = Math.min(STRATA - 1, r.nodeIndex);
+            int s = Math.min(STRATA - 1, r.ordinal);
             for (String name : r.offered) {
                 int c = CardRewards.POOL_NAMES.indexOf(name);
                 if (c < 0) continue;

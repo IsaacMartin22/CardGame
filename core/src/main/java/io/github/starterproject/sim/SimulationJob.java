@@ -17,9 +17,9 @@ public class SimulationJob {
         public final long seed;
         public final boolean completed;
         public final int finalHp;
-        public final int pickedMask;
+        public final long pickedMask;
 
-        RunSummary(long seed, boolean completed, int finalHp, int pickedMask) {
+        RunSummary(long seed, boolean completed, int finalHp, long pickedMask) {
             this.seed = seed;
             this.completed = completed;
             this.finalHp = finalHp;
@@ -99,8 +99,8 @@ public class SimulationJob {
         return records;
     }
 
-    public static int maskFor(String card) {
+    public static long maskFor(String card) {
         int index = CardRewards.POOL_NAMES.indexOf(card);
-        return index < 0 ? 0 : 1 << index;
+        return index < 0 ? 0 : 1L << index;
     }
 }

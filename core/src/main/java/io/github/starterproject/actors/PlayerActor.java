@@ -59,7 +59,7 @@ public class PlayerActor extends Group {
         textureImage.addAction(new RumbleAction(velocity));
     }
 
-    public void setStats(int currentHealth, int maxHealth, int currentBlock, int velocity) {
+    public void setStats(int currentHealth, int maxHealth, int currentBlock, int velocity, int energy, int maxEnergy) {
         if (this.velocity != velocity) {
             this.velocity = velocity;
             if (!ramming) {
@@ -69,7 +69,7 @@ public class PlayerActor extends Group {
             }
         }
         healthLabel.setText("HP: " + currentHealth + "/" + maxHealth);
-        blockLabel.setText("Block: " + currentBlock + "   Velocity: " + velocity);
+        blockLabel.setText("Energy: " + energy + "/" + maxEnergy + "   Block: " + currentBlock + "   Velocity: " + velocity);
     }
 
     public void showDamage(int amount) {

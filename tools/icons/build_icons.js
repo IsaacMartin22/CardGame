@@ -34,8 +34,6 @@ const JOBS = [
   ['cards/shelter.png',  'delapouite_camping-tent', C.green, 'icon'],
   ['cards/skewer.png',   'lorc_piercing-sword',   C.steel,  'icon'],
   ['cards/search.png',   'lorc_magnifying-glass', C.gold,   'icon'],
-  ['cards/debilitate.png', 'lorc_broken-bone',    C.grey,   'icon'],
-  ['cards/sunder.png',   'lorc_sword-break',      C.orange, 'icon'],
 ];
 
 function glyphPaths(name) {

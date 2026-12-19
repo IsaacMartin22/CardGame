@@ -15,20 +15,10 @@ public class Deck {
 
     public void reset() {
         cards.clear();
-//        for (int i = 0; i < 5; i++) {
-//            addCard(new Defend());
-//            addCard(new Strike());
-//        }
-        addCard(new Skewer());
-        addCard(new Skewer());
-        addCard(new Skewer());
-        addCard(new Skewer());
-        addCard(new Skewer());
-        addCard(new Quickstep());
-        addCard(new Quickstep());
-        addCard(new Quickstep());
-        addCard(new Quickstep());
-        addCard(new Quickstep());
+        for (int i = 0; i < 5; i++) {
+            addCard(new Defend());
+            addCard(new Strike());
+        }
     }
 
     public List<Card> getCards() {

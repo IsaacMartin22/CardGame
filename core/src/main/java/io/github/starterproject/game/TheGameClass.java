@@ -105,6 +105,17 @@ public class TheGameClass extends Game {
         runRecord = RunHistory.begin(runRandom.code(), player.character.name());
     }
 
+    /** Moves to the next act (new map, new random stream). Returns false if the current act is the last. */
+    public boolean advanceAct() {
+        if (level.number >= Level.MAX_ACTS) {
+            return false;
+        }
+        level.increaseFloor(runRandom.stream("level", level.number + 1));
+        runInfo.floor = level.number;
+        logEvent("ACT", "Act " + level.number + " begins");
+        return true;
+    }
+
     /** Appends a decision (or notable occurrence) to the current run's history. */
     public void logEvent(String category, String title, java.util.List<String> options, String chosen) {
         if (runRecord == null) return;
@@ -193,8 +204,6 @@ public class TheGameClass extends Game {
         assets.load("cards/skewer.png", Texture.class);
         assets.load("cards/search.png", Texture.class);
 
-        assets.load("cards/debilitate.png", Texture.class);
-        assets.load("cards/sunder.png", Texture.class);
     }
 
     private void loadEnemies() {

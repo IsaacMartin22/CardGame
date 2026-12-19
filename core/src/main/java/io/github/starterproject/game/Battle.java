@@ -8,14 +8,17 @@ import io.github.starterproject.cards.Search;
 import io.github.starterproject.cards.Shelter;
 import io.github.starterproject.cards.Skewer;
 import io.github.starterproject.cards.Strike;
-import io.github.starterproject.cards.Sunder;
-import io.github.starterproject.cards.Debilitate;
+import io.github.starterproject.cards.StatCard;
+import io.github.starterproject.cards.Dynamite;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public class Battle {
+    /** Energy the player gets at the start of every turn. */
+    public static final int ENERGY_PER_TURN = 3;
+
     private TheGameClass game;
     private BattleEnemy enemy;
     private final Hand hand;
@@ -24,6 +27,7 @@ public class Battle {
     private final List<Card> exhaustPile;
 
     private final java.util.Random random;
+    private int energy = ENERGY_PER_TURN;
     private Turn turn;
     private int lastCardsDrawn;
 
@@ -81,11 +85,12 @@ public class Battle {
     public boolean playCardFromHand(int handIndex) {
         lastCardsDrawn = 0;
         Card card = hand.getCard(handIndex);
-        if (card == null) {
+        if (!canPlay(card)) {
             return false;
         }
 
         boolean played = false;
+        boolean discardedAlready = false;
         if (card instanceof Strike) {
             enemy.currentHP = Math.max(0, enemy.currentHP - 6 * game.player.getVelocity());
             played = true;
@@ -103,15 +108,37 @@ public class Battle {
             played = true;
         }
         else if (card instanceof Search) {
+            // The card leaves the hand before drawing so it doesn't take up a hand slot.
+            energy -= card.getCost();
+            discardCardFromHand(handIndex);
+            discardedAlready = true;
             drawCards(3);
             played = true;
         }
-        else if (card instanceof Sunder) {
-            enemy.applyVulnerable(3);
+        else if (card instanceof StatCard) {
+            StatCard stat = (StatCard) card;
+            int velocity = game.player.getVelocity();
+            if (stat.attack > 0) {
+                enemy.currentHP = Math.max(0, enemy.currentHP - stat.attack * velocity);
+            }
+            if (stat.block > 0) {
+                game.player.currentBlock += stat.block / velocity;
+            } else if (stat.block < 0) {
+                game.player.currentBlock = Math.max(0, game.player.currentBlock + stat.block);
+            }
+            if (stat.velocity != 0) {
+                game.player.setVelocity(velocity + stat.velocity);
+            }
+            energy -= card.getCost();
+            discardCardFromHand(handIndex);
+            discardedAlready = true;
+            if (stat.draw > 0) {
+                drawCards(stat.draw);
+            }
             played = true;
         }
-        else if (card instanceof Debilitate) {
-            enemy.applyWeak(3);
+        else if (card instanceof Dynamite) {
+            game.player.currentHP -= 10;
             played = true;
         }
         else if (card instanceof Quickstep) {
@@ -134,7 +161,8 @@ public class Battle {
             }
         }
 
-        if (played) {
+        if (played && !discardedAlready) {
+            energy -= card.getCost();
             discardCardFromHand(handIndex);
         }
 
@@ -170,7 +198,7 @@ public class Battle {
         discardHand();
         turn = Turn.ENEMY;
 
-        int incomingDamage = 6;
+        int incomingDamage = enemy.attackDamage;
         int blocked = Math.min(game.player.currentBlock, incomingDamage);
         game.player.currentBlock -= blocked;
         incomingDamage -= blocked;
@@ -181,8 +209,19 @@ public class Battle {
 
     public int endEnemyTurn() {
         turn = Turn.PLAYER;
+        energy = ENERGY_PER_TURN;
         game.player.currentBlock = 0;
         return drawCards(Hand.HAND_LIMIT);
+    }
+
+    public int getEnergy() {
+        return energy;
+    }
+
+    /** True if the player has the energy, and the block/velocity the card needs, to play it right now. */
+    public boolean canPlay(Card card) {
+        return card != null && card.getCost() <= energy
+            && card.isPlayable(game.player.currentBlock, game.player.getVelocity());
     }
 
     public Turn getTurn() {

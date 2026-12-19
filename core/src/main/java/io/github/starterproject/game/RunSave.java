@@ -150,15 +150,18 @@ public class RunSave {
 
     private static Card createCard(String name) {
         switch (name) {
-            case "Debilitate": return new Debilitate();
+            case "Dynamite": return new Dynamite();
             case "Defend": return new Defend();
             case "Quickstep": return new Quickstep();
             case "Search": return new Search();
             case "Shelter": return new Shelter();
             case "Skewer": return new Skewer();
             case "Strike": return new Strike();
-            case "Sunder": return new Sunder();
-            default: throw new IllegalArgumentException("Unknown saved card: " + name);
+            default: {
+                Card card = StatCards.create(name);
+                if (card == null) throw new IllegalArgumentException("Unknown saved card: " + name);
+                return card;
+            }
         }
     }
 

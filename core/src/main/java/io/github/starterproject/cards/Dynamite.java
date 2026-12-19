@@ -1,6 +1,7 @@
 package io.github.starterproject.cards;
 
-public class Debilitate extends Card {
+/** Deliberately bad card: used to check that the balance simulator ranks harmful cards as bad. */
+public class Dynamite extends Card {
     @Override
     public int getCost() {
         return 1;
@@ -13,12 +14,12 @@ public class Debilitate extends Card {
 
     @Override
     public String getName() {
-        return "Debilitate";
+        return "Dynamite";
     }
 
     @Override
     public String getDescription() {
-        return "Apply 3 Weak.";
+        return "Take 10 damage.";
     }
 
     @Override
@@ -33,6 +34,6 @@ public class Debilitate extends Card {
 
     @Override
     public String getArtworkPath() {
-        return "cards/debilitate.png";
+        return null;
     }
 }

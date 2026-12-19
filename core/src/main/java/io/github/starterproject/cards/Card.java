@@ -5,6 +5,12 @@ public abstract class Card {
     public int HEIGHT = 300;
 
     public abstract int getCost();
+
+    /** Extra condition (beyond energy) for playing the card, given the player's current block and velocity. */
+    public boolean isPlayable(int currentBlock, int currentVelocity) {
+        return true;
+    }
+
     public abstract String getName();
     public abstract String getDescription();
     public abstract CardType getType();
