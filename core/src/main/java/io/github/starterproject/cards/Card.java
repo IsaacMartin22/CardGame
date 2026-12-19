@@ -7,7 +7,7 @@ public abstract class Card {
     public abstract int getCost();
 
     /** Extra condition (beyond energy) for playing the card, given the player's current block and velocity. */
-    public boolean isPlayable(int currentBlock, int currentVelocity) {
+    public boolean isPlayable(int currentEvade, int currentVelocity) {
         return true;
     }
 

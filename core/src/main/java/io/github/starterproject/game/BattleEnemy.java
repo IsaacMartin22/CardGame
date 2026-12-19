@@ -5,7 +5,7 @@ public class BattleEnemy {
     public int maxHP = 30;
     /** Damage dealt to the player at the end of each player turn (before block). */
     public int attackDamage = 6;
-    public int currentBlock = 0;
+    public int currentEvade = 0;
     public int vulnerable = 0;
     public int weak = 0;
 

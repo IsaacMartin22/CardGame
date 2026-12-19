@@ -29,7 +29,7 @@ public class TreasureScreen implements Screen {
         Image backgroundImage = new Image(game.assets.get("backgrounds/treasure_chest.png", Texture.class));
         backgroundImage.setFillParent(true);
 
-        TextButton resume = new TextButton("Resume", game.skin);
+        TextButton resume = new TextButton("Resume", game.theme.button);
 
         table.add(backgroundImage).fill().expand();
         table.row();

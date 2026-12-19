@@ -31,7 +31,7 @@ public class AncientScreen implements Screen {
         Image backgroundImage = new Image(game.assets.get("backgrounds/ancient_background.png", Texture.class));
         backgroundImage.setFillParent(true);
 
-        TextButton moveOnButton = new TextButton("Move On", game.skin);
+        TextButton moveOnButton = new TextButton("Move On", game.theme.button);
         Table table = new Table();
         table.setFillParent(true);
         table.bottom().right();

@@ -41,6 +41,9 @@ import io.github.starterproject.game.TheGameClass;
 import io.github.starterproject.game.status.Status;
 import io.github.starterproject.game.status.Vulnerable;
 import io.github.starterproject.game.status.Weak;
+import io.github.starterproject.game.status.Wobble;
+import io.github.starterproject.game.status.Slippery;
+import io.github.starterproject.game.status.Rattle;
 import io.github.starterproject.map.Enemy;
 import io.github.starterproject.game.RunRecord;
 import io.github.starterproject.map.MapNodeType;
@@ -74,6 +77,7 @@ public class BattleScreen implements Screen {
     private EnemyActor enemyActor;
     private PlayerActor playerActor;
     private Table enemyStatusTable;
+    private Table playerStatusTable;
     private Table enemyNameTable;
     private boolean enemyDefeatFadeStarted;
     private boolean playingCardAnimation;
@@ -85,7 +89,7 @@ public class BattleScreen implements Screen {
     private final Music bossMusic;
     private final DistanceFieldFont titleFont;
     private final ShaderProgram titleShader;
-    private Sound blockGainSound;
+    private Sound evadeGainSound;
     private Sound attackSound;
     private Sound squishSound;
     private MapNodeType type;
@@ -116,7 +120,7 @@ public class BattleScreen implements Screen {
         backgroundImage.setFillParent(true);
 
 
-        this.blockGainSound = game.assets.get("audio/sfx/blacksmithhammer.mp3", Sound.class);
+        this.evadeGainSound = game.assets.get("audio/sfx/blacksmithhammer.mp3", Sound.class);
         this.attackSound = game.assets.get("audio/sfx/crash.ogg", Sound.class);
         this.squishSound = game.assets.get("audio/sfx/squish.mp3", Sound.class);
 
@@ -133,7 +137,7 @@ public class BattleScreen implements Screen {
 
         playerActor = new PlayerActor(game.skin, game.assets.get("characters/elf.png", Texture.class));
 
-        TextButton endTurn = new TextButton("End Turn", game.skin);
+        TextButton endTurn = new TextButton("End Turn", game.theme.accentButton);
 
         Table rootTable = new Table();
         rootTable.setFillParent(true);
@@ -153,6 +157,7 @@ public class BattleScreen implements Screen {
         endTurnTable.add(endTurn).width(200).height(100).pad(0f, 32f, 32f, 32f);
 
         enemyStatusTable = new Table();
+        playerStatusTable = new Table();
 
         refreshHandView(initialDrawCount);
 
@@ -161,6 +166,7 @@ public class BattleScreen implements Screen {
         stage.addActor(enemyActor);
         stage.addActor(playerActor);
         stage.addActor(enemyStatusTable);
+        stage.addActor(playerStatusTable);
         stage.addActor(rootTable);
         stage.addActor(endTurnTable);
 
@@ -264,9 +270,9 @@ public class BattleScreen implements Screen {
     public void render(float delta) {
         ScreenUtils.clear(Color.BLACK);
 
-        playerActor.setStats(battle.getPlayerHealth(), battle.getPlayerMaxHealth(), battle.getPlayerBlock(),
+        playerActor.setStats(battle.getPlayerHealth(), battle.getPlayerMaxHealth(), battle.getPlayerEvade(),
             battle.getPlayerVelocity(), battle.getEnergy(), Battle.ENERGY_PER_TURN);
-        enemyActor.setStats(battle.getEnemyHealth(), battle.getEnemyMaxHealth(), battle.getEnemyBlock());
+        enemyActor.setStats(battle.getEnemyHealth(), battle.getEnemyMaxHealth(), battle.getEnemyEvade());
         if (!enemyDefeatFadeStarted && battle.getEnemyHealth() <= 0) {
             enemyDefeatFadeStarted = true;
             enemyActor.setTouchable(Touchable.disabled);
@@ -278,6 +284,7 @@ public class BattleScreen implements Screen {
             }
         }
         updateEnemyStatuses();
+        updatePlayerStatuses();
         stage.act(delta);
         layoutBattlefield();
         debugOverlay.update("Battle Screen");
@@ -354,6 +361,8 @@ public class BattleScreen implements Screen {
         float statusY = enemyActor.getY() - 40f;
         enemyStatusTable.pack();
         enemyStatusTable.setPosition(enemyActor.getX(), statusY);
+        playerStatusTable.pack();
+        playerStatusTable.setPosition(playerActor.getX(), statusY);
     }
 
     private boolean playSelectedCard() {
@@ -368,7 +377,7 @@ public class BattleScreen implements Screen {
         Vector2 selectedCardCenter = new Vector2();
         boolean hasSelectedCardCenter = handActor.getSelectedCardStageCenter(selectedCardCenter);
 
-        int blockBeforePlay = battle.getPlayerBlock();
+        int evadeBeforePlay = battle.getPlayerEvade();
         int enemyHealthBeforePlay = battle.getEnemyHealth();
         List<String> handBeforePlay = handNames();
         boolean played = battle.playCardFromHand(selectedHandIndex);
@@ -379,7 +388,7 @@ public class BattleScreen implements Screen {
         game.logEvent("PLAY", "Turn action", withEndTurn(handBeforePlay), selectedCard.getName());
         boolean shouldPlayAttackSound = battle.getEnemyHealth() < enemyHealthBeforePlay;
         int damageDealt = Math.max(0, enemyHealthBeforePlay - battle.getEnemyHealth());
-        boolean shouldPlayBlockSound = battle.getPlayerBlock() > blockBeforePlay;
+        boolean shouldPlayEvadeSound = battle.getPlayerEvade() > evadeBeforePlay;
         Battle.BattleResult battleResult = battle.getBattleResult();
         playingCardAnimation = true;
         Runnable playSounds = () -> {
@@ -387,8 +396,8 @@ public class BattleScreen implements Screen {
                 enemyActor.showDamage(damageDealt);
                 game.playSound(attackSound, ATTACK_SOUND_VOLUME);
             }
-            if (shouldPlayBlockSound) {
-                game.playSound(blockGainSound, 1f);
+            if (shouldPlayEvadeSound) {
+                game.playSound(evadeGainSound, 1f);
             }
         };
         Runnable completeCardAnimation = () -> {
@@ -508,7 +517,7 @@ public class BattleScreen implements Screen {
             return CardFlickAction.Target.ENEMY;
         }
         if (card instanceof Defend || card instanceof Shelter
-            || (card instanceof io.github.starterproject.cards.StatCard && ((io.github.starterproject.cards.StatCard) card).block > 0)) {
+            || (card instanceof io.github.starterproject.cards.StatCard && ((io.github.starterproject.cards.StatCard) card).evade > 0)) {
             return CardFlickAction.Target.PLAYER;
         }
         return null;
@@ -543,6 +552,20 @@ public class BattleScreen implements Screen {
             Label quantityLabel = new Label(String.valueOf(status.getQuantity()), game.skin);
             enemyStatusTable.add(statusImage).size(28f, 28f).padRight(4f).center();
             enemyStatusTable.add(quantityLabel).padRight(14f).center();
+        }
+    }
+
+    private void updatePlayerStatuses() {
+        playerStatusTable.clearChildren();
+        List<Status> statuses = new ArrayList<>();
+        if (battle.getWobble() > 0) statuses.add(new Wobble(battle.getWobble()));
+        if (battle.getSlippery() > 0) statuses.add(new Slippery(battle.getSlippery()));
+        if (battle.getRattle() > 0) statuses.add(new Rattle(battle.getRattle()));
+        for (Status status : statuses) {
+            Image statusImage = new Image(game.assets.get(status.getTexturePath(), Texture.class));
+            Label quantityLabel = new Label(String.valueOf(status.getQuantity()), game.skin);
+            playerStatusTable.add(statusImage).size(28f, 28f).padRight(4f).center();
+            playerStatusTable.add(quantityLabel).padRight(14f).center();
         }
     }
 

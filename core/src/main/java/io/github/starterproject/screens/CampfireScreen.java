@@ -33,7 +33,7 @@ public class CampfireScreen implements Screen {
         Image campfire = new Image(game.assets.get("backgrounds/campfire_background.png", Texture.class));
         campfire.setFillParent(true);
 
-        TextButton continueButton = new TextButton("Continue", game.skin);
+        TextButton continueButton = new TextButton("Continue", game.theme.button);
 
         table.add(campfire).fill().expand();
         table.row();

@@ -29,7 +29,7 @@ public class DeathScreen implements Screen {
         Image backgroundImage = new Image(game.assets.get("backgrounds/death.jpg", com.badlogic.gdx.graphics.Texture.class));
         backgroundImage.setFillParent(true);
 
-        TextButton returnToTitle = new TextButton("Return to Title", game.skin);
+        TextButton returnToTitle = new TextButton("Return to Title", game.theme.accentButton);
 
         table.add(backgroundImage).fill().expand();
         table.row();

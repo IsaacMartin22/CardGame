@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import io.github.starterproject.game.TheGameClass;
+import io.github.starterproject.ui.UiTheme;
 
 public class SettingsScreen implements Screen {
     private final TheGameClass game;
@@ -40,28 +41,41 @@ public class SettingsScreen implements Screen {
         dimOverlay.setTouchable(Touchable.enabled);
 
         Table modal = new Table(game.skin);
-        modal.setBackground("default-round");
-        modal.defaults().width(220).height(60).pad(8);
+        modal.setBackground(game.theme.panel);
+        modal.pad(26f);
+        modal.defaults().width(220).height(52).pad(7);
 
-        TextButton resumeButton = new TextButton("Resume", game.skin);
-        TextButton controls = new TextButton("Controls", game.skin);
-        TextButton credits = new TextButton("Credits", game.skin);
-        TextButton saveAndQuit = new TextButton("Save and Quit", game.skin);
-        Slider masterVolume = new Slider(0f, 1f, 0.01f, false, game.skin);
-        Slider musicVolume = new Slider(0f, 1f, 0.01f, false, game.skin);
+        TextButton resumeButton = new TextButton("Resume", game.theme.button);
+        TextButton controls = new TextButton("Controls", game.theme.button);
+        TextButton credits = new TextButton("Credits", game.theme.button);
+        TextButton saveAndQuit = new TextButton("Save and Quit", game.theme.accentButton);
+        for (TextButton button : new TextButton[] {resumeButton, controls, credits, saveAndQuit}) {
+            button.getLabel().setFontScale(1.15f);
+        }
+        Slider masterVolume = new Slider(0f, 1f, 0.01f, false, game.theme.slider);
+        Slider musicVolume = new Slider(0f, 1f, 0.01f, false, game.theme.slider);
         masterVolume.setValue(game.masterVolume);
         musicVolume.setValue(game.musicVolume);
 
-        Label title = new Label("Settings", game.skin);
-        modal.add(title).padBottom(12);
+        Label title = new Label("SETTINGS", game.theme.title);
+        title.setFontScale(1.9f);
+        modal.add(title).height(40).padBottom(2);
         modal.row();
-        modal.add(new Label("Master Volume", game.skin)).height(24).pad(2);
+        modal.add(new Image(game.theme.divider)).width(240).height(2).padBottom(10);
         modal.row();
-        modal.add(masterVolume).width(240).height(24).pad(2);
+        Label masterLabel = new Label("Master Volume", game.theme.body);
+        masterLabel.setColor(UiTheme.ICE_DIM);
+        Label musicLabel = new Label("Music Volume", game.theme.body);
+        musicLabel.setColor(UiTheme.ICE_DIM);
+        modal.add(masterLabel).height(24).pad(2);
         modal.row();
-        modal.add(new Label("Music Volume", game.skin)).height(24).pad(2);
+        modal.add(masterVolume).width(240).height(30).pad(2);
         modal.row();
-        modal.add(musicVolume).width(240).height(24).pad(2);
+        modal.add(musicLabel).height(24).padTop(8).pad(2);
+        modal.row();
+        modal.add(musicVolume).width(240).height(30).pad(2);
+        modal.row();
+        modal.add(new Image(game.theme.divider)).width(240).height(2).padTop(10).padBottom(6);
         modal.row();
         modal.add(resumeButton);
         modal.row();

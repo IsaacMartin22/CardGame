@@ -12,7 +12,7 @@ public class Player {
     public Character character = Character.COPPERCLAD;
     public int currentHP = 100;
     public int maxHP = 100;
-    public int currentBlock = 0;
+    public int currentEvade = 0;
     public int gold = 100;
     private int velocity = 1;
 
@@ -31,7 +31,7 @@ public class Player {
         this.character = Character.COPPERCLAD;
         this.currentHP = 100;
         this.maxHP = 100;
-        this.currentBlock = 0;
+        this.currentEvade = 0;
         this.gold = 100;
         this.velocity = 1;
     }

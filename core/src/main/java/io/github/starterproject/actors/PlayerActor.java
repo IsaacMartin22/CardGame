@@ -20,23 +20,23 @@ public class PlayerActor extends Group {
 
     private final Image textureImage;
     private final Label healthLabel;
-    private final Label blockLabel;
+    private final Label evadeLabel;
     private int velocity = 1;
     private boolean ramming;
 
     public PlayerActor(Skin skin, Texture texture) {
         this.textureImage = new Image(texture);
         this.healthLabel = new Label("", skin);
-        this.blockLabel = new Label("", skin);
+        this.evadeLabel = new Label("", skin);
 
         textureImage.setSize(IMAGE_SIZE, IMAGE_SIZE);
         textureImage.setOrigin(IMAGE_SIZE / 2f, IMAGE_SIZE / 2f);
         healthLabel.setAlignment(Align.center);
-        blockLabel.setAlignment(Align.center);
+        evadeLabel.setAlignment(Align.center);
 
         addActor(textureImage);
         addActor(healthLabel);
-        addActor(blockLabel);
+        addActor(evadeLabel);
 
         setSize(IMAGE_SIZE, IMAGE_SIZE + LABEL_HEIGHT * 2f + LABEL_SPACING + PADDING * 2f);
         layoutActor();
@@ -59,7 +59,7 @@ public class PlayerActor extends Group {
         textureImage.addAction(new RumbleAction(velocity));
     }
 
-    public void setStats(int currentHealth, int maxHealth, int currentBlock, int velocity, int energy, int maxEnergy) {
+    public void setStats(int currentHealth, int maxHealth, int currentEvade, int velocity, int energy, int maxEnergy) {
         if (this.velocity != velocity) {
             this.velocity = velocity;
             if (!ramming) {
@@ -69,7 +69,7 @@ public class PlayerActor extends Group {
             }
         }
         healthLabel.setText("HP: " + currentHealth + "/" + maxHealth);
-        blockLabel.setText("Energy: " + energy + "/" + maxEnergy + "   Block: " + currentBlock + "   Velocity: " + velocity);
+        evadeLabel.setText("Energy: " + energy + "/" + maxEnergy + "   Evade: " + currentEvade + "   Velocity: " + velocity);
     }
 
     public void showDamage(int amount) {
@@ -97,6 +97,6 @@ public class PlayerActor extends Group {
         float contentWidth = getWidth();
         textureImage.setPosition((contentWidth - textureImage.getWidth()) / 2f, LABEL_HEIGHT * 2f + LABEL_SPACING + PADDING);
         healthLabel.setBounds(0f, LABEL_HEIGHT + PADDING, contentWidth, LABEL_HEIGHT);
-        blockLabel.setBounds(0f, PADDING, contentWidth, LABEL_HEIGHT);
+        evadeLabel.setBounds(0f, PADDING, contentWidth, LABEL_HEIGHT);
     }
 }

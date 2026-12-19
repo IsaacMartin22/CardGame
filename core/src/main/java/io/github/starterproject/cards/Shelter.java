@@ -19,7 +19,7 @@ public class Shelter extends Card {
 
     @Override
     public String getDescription() {
-        return "Gain 8 Block.";
+        return "Gain 8 Evade.";
     }
 
     @Override

@@ -25,6 +25,7 @@ public class TheGameClass extends Game {
     public AssetManager assets;
     public Stage stage;
     public Skin skin;
+    public io.github.starterproject.ui.UiTheme theme;
     public ScreenStack screenStack;
 
     public Deck deck;
@@ -49,6 +50,7 @@ public class TheGameClass extends Game {
         musicVolume = preferences.getFloat(MUSIC_VOLUME_KEY, musicVolume);
 
         this.skin = new Skin(Gdx.files.internal("uiskin.json"));
+        this.theme = new io.github.starterproject.ui.UiTheme(skin.getFont("default-font"));
         this.stage = new Stage(new ScreenViewport());
         this.deck = new Deck();
         this.screenStack = new ScreenStack(this);
@@ -192,6 +194,9 @@ public class TheGameClass extends Game {
     private void loadStatuses() {
         assets.load("status/vulnerable.png", Texture.class);
         assets.load("status/weak.png", Texture.class);
+        assets.load("status/wobble.png", Texture.class);
+        assets.load("status/slippery.png", Texture.class);
+        assets.load("status/rattle.png", Texture.class);
 //        assets.load("status/strength.png", Texture.class);
 //        assets.load("status/dexterity.png", Texture.class);
 //        assets.load("status/poison.png", Texture.class);
@@ -276,6 +281,7 @@ public class TheGameClass extends Game {
     public void dispose() {
         super.dispose();
         if (stage != null) stage.dispose();
+        if (theme != null) theme.dispose();
         if (skin != null) skin.dispose();
         if (assets != null) assets.dispose();
         CardActor.disposeTemplates();

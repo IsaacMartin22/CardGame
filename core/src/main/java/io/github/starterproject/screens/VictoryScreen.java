@@ -52,14 +52,16 @@ public class VictoryScreen implements Screen {
         dimOverlay.setTouchable(Touchable.enabled);
 
         Table modal = new Table(game.skin);
-        modal.setBackground("default-round");
-        modal.defaults().width(220).height(60).pad(8);
+        modal.setBackground(game.theme.panel);
+        modal.pad(24f);
+        modal.defaults().width(220).height(56).pad(8);
 
-        TextButton rewardOne = new TextButton("Gold", game.skin);
-        TextButton rewardTwo = new TextButton("Card Selection", game.skin);
-        TextButton continueButton = new TextButton("Resume", game.skin);
+        TextButton rewardOne = new TextButton("Gold", game.theme.button);
+        TextButton rewardTwo = new TextButton("Card Selection", game.theme.button);
+        TextButton continueButton = new TextButton("Resume", game.theme.button);
 
-        Label title = new Label("Victory", game.skin);
+        Label title = new Label("VICTORY", game.theme.title);
+        title.setFontScale(1.9f);
         modal.add(title).padBottom(12);
         modal.row();
         modal.add(rewardOne);

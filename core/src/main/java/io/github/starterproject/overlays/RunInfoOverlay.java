@@ -64,7 +64,7 @@ public class RunInfoOverlay extends Table {
         versionText.setFontScale(1.2f);
         this.add(versionText).padRight(20);
 
-        TextButton deckButton = new TextButton("Deck", game.skin);
+        TextButton deckButton = new TextButton("Deck", game.theme.button);
         deckButton.getLabel().setFontScale(1.2f);
         deckButton.addListener(new ClickListener() {
             @Override
@@ -83,7 +83,7 @@ public class RunInfoOverlay extends Table {
         });
         this.add(deckButton).width(120).height(ICON_SIZE).padRight(12);
 
-        TextButton mapButton = new TextButton("Map", game.skin);
+        TextButton mapButton = new TextButton("Map", game.theme.button);
         mapButton.getLabel().setFontScale(1.2f);
         mapButton.addListener(new ClickListener() {
             @Override
@@ -107,7 +107,7 @@ public class RunInfoOverlay extends Table {
         });
         this.add(mapButton).width(120).height(ICON_SIZE).padRight(12);
 
-        TextButton settingsButton = new TextButton("Settings", game.skin);
+        TextButton settingsButton = new TextButton("Settings", game.theme.button);
         settingsButton.getLabel().setFontScale(1.2f);
         settingsButton.addListener(new ClickListener() {
             @Override

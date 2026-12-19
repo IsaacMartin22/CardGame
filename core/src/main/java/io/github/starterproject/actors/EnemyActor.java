@@ -19,20 +19,20 @@ public class EnemyActor extends Group {
 
     private final Image textureImage;
     private final Label healthLabel;
-    private final Label blockLabel;
+    private final Label evadeLabel;
 
     public EnemyActor(Skin skin, Texture texture) {
         this.textureImage = new Image(texture);
         this.healthLabel = new Label("", skin);
-        this.blockLabel = new Label("", skin);
+        this.evadeLabel = new Label("", skin);
 
         textureImage.setSize(IMAGE_SIZE, IMAGE_SIZE);
         healthLabel.setAlignment(Align.center);
-        blockLabel.setAlignment(Align.center);
+        evadeLabel.setAlignment(Align.center);
 
         addActor(textureImage);
         addActor(healthLabel);
-        addActor(blockLabel);
+        addActor(evadeLabel);
 
         setSize(IMAGE_SIZE, IMAGE_SIZE + LABEL_HEIGHT * 2f + LABEL_SPACING + PADDING * 2f);
         layoutActor();
@@ -45,9 +45,9 @@ public class EnemyActor extends Group {
         textureImage.addAction(new RamAction(distance, onImpact, onComplete));
     }
 
-    public void setStats(int currentHealth, int maxHealth, int currentBlock) {
+    public void setStats(int currentHealth, int maxHealth, int currentEvade) {
         healthLabel.setText("HP: " + Math.max(0, currentHealth) + "/" + maxHealth);
-        blockLabel.setText("Block: " + currentBlock);
+        evadeLabel.setText("Evade: " + currentEvade);
     }
 
     public void showDamage(int amount) {
@@ -74,6 +74,6 @@ public class EnemyActor extends Group {
         float contentWidth = getWidth();
         textureImage.setPosition((contentWidth - textureImage.getWidth()) / 2f, LABEL_HEIGHT * 2f + LABEL_SPACING + PADDING);
         healthLabel.setBounds(0f, LABEL_HEIGHT + PADDING, contentWidth, LABEL_HEIGHT);
-        blockLabel.setBounds(0f, PADDING, contentWidth, LABEL_HEIGHT);
+        evadeLabel.setBounds(0f, PADDING, contentWidth, LABEL_HEIGHT);
     }
 }

@@ -4,8 +4,10 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
@@ -74,20 +76,20 @@ public class SimulatorScreen implements Screen {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
 
-        modeBox = new SelectBox<>(game.skin);
+        modeBox = new SelectBox<>(game.theme.selectBox);
         modeBox.setItems(MODE_RANDOM, MODE_COMPARE);
-        botBox = new SelectBox<>(game.skin);
+        botBox = new SelectBox<>(game.theme.selectBox);
         botBox.setItems(BotStyle.RANDOM.label, BotStyle.GREEDY.label);
-        runsField = new TextField("2000", game.skin);
+        runsField = new TextField("2000", game.theme.textField);
         runsField.setTextFieldFilter(new TextField.TextFieldFilter.DigitsOnlyFilter());
-        seedField = new TextField("", game.skin);
+        seedField = new TextField("", game.theme.textField);
         seedField.setMessageText("blank = random");
-        runButton = new TextButton("Run simulation", game.skin);
-        cancelButton = new TextButton("Cancel", game.skin);
+        runButton = new TextButton("Run simulation", game.theme.button);
+        cancelButton = new TextButton("Cancel", game.theme.button);
         cancelButton.setDisabled(true);
         statusLabel = new Label("Idle.", game.skin);
         statusLabel.setWrap(true);
-        progressBar = new ProgressBar(0f, 1f, 0.001f, false, game.skin);
+        progressBar = new ProgressBar(0f, 1f, 0.001f, false, game.theme.progressBar);
 
         Label explanation = new Label(
             "Random picks: every card reward is picked at random, so runs that took a card can be fairly compared "
@@ -122,11 +124,11 @@ public class SimulatorScreen implements Screen {
 
         resultsTable.top().left();
         resultsTable.defaults().left().pad(3f);
-        resultsScroll = new ScrollPane(resultsTable, game.skin);
+        resultsScroll = new ScrollPane(resultsTable, game.theme.scroll);
         resultsScroll.setFadeScrollBars(false);
         resultsScroll.setScrollingDisabled(false, false);
 
-        TextButton back = new TextButton("Back", game.skin);
+        TextButton back = new TextButton("Back", game.theme.accentButton);
         back.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -134,12 +136,24 @@ public class SimulatorScreen implements Screen {
             }
         });
 
+        Image backdrop = new Image(game.assets.get("backgrounds/main_menu.png", Texture.class));
+        backdrop.setFillParent(true);
+        stage.addActor(backdrop);
+        Image shade = new Image(game.skin.getDrawable("white"));
+        shade.setColor(0.02f, 0.04f, 0.09f, 0.82f);
+        shade.setFillParent(true);
+        stage.addActor(shade);
+
         Table root = new Table();
         root.setFillParent(true);
         root.pad(20f);
-        root.add(new Label("Balance Simulator", game.skin)).colspan(2).padBottom(10f);
+        Label headingLabel = new Label("BALANCE SIMULATOR", game.theme.title);
+        headingLabel.setFontScale(2f);
+        root.add(headingLabel).colspan(2).padBottom(2f);
         root.row();
-        ScrollPane configScroll = new ScrollPane(config, game.skin);
+        root.add(new Image(game.theme.divider)).colspan(2).width(420f).height(2f).padBottom(12f);
+        root.row();
+        ScrollPane configScroll = new ScrollPane(config, game.theme.scroll);
         configScroll.setScrollingDisabled(true, false);
         root.add(configScroll).width(CONFIG_WIDTH + 30f).expandY().fillY().top();
         root.add(resultsScroll).expand().fill().padLeft(20f);
@@ -412,7 +426,7 @@ public class SimulatorScreen implements Screen {
             }
             resultsTable.add(cell(String.format(Locale.ROOT, "%.1f", cs.turns.mean()), NEUTRAL));
             final int cohort = i;
-            TextButton view = new TextButton("View worst", game.skin);
+            TextButton view = new TextButton("View worst", game.theme.button);
             view.addListener(new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
@@ -462,7 +476,7 @@ public class SimulatorScreen implements Screen {
     // ---------------------------------------------------------------- opening runs in the book
 
     private void addViewWorstButton(String text, final int cohort, final long mask, int unused) {
-        TextButton view = new TextButton(text, game.skin);
+        TextButton view = new TextButton(text, game.theme.button);
         view.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -473,7 +487,7 @@ public class SimulatorScreen implements Screen {
     }
 
     private void addViewCardButton(final int cohort, final String card) {
-        TextButton view = new TextButton("View runs", game.skin);
+        TextButton view = new TextButton("View runs", game.theme.button);
         view.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {

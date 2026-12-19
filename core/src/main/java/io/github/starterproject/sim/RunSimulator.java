@@ -264,7 +264,7 @@ public final class RunSimulator {
         return best;
     }
 
-    /** Lower plays earlier: draw, then speed-ups, then attacks (efficient first), then block, then anything harmful. */
+    /** Lower plays earlier: draw, then velocity boosts, then attacks (efficient first), then block, then anything harmful. */
     private static double greedyPriority(Card card) {
         int named = GREEDY_ORDER.indexOf(card.getName());
         if (named >= 0) {
@@ -273,10 +273,11 @@ public final class RunSimulator {
         if (card instanceof StatCard) {
             StatCard s = (StatCard) card;
             double efficiency = Math.min(0.99, 1.0 / (s.cost + 1));
-            if (s.attack > 0 && s.block >= 0 && s.velocity >= 0) return 2.0 + (1.0 - Math.min(0.99, s.attack / 20.0)) * 1.5 + efficiency * 0.01;
-            if (s.draw > 0 && s.attack == 0 && s.block >= 0 && s.velocity >= 0) return 0.5;
-            if (s.velocity > 0 && s.attack == 0 && s.block >= 0) return 1.5;
-            if (s.block > 0 && s.attack == 0 && s.velocity >= 0) return 4.0 + (1.0 - Math.min(0.99, s.block / 20.0));
+            if (s.draw > 0 && s.attack == 0 && s.evade >= 0 && s.velocity >= 0) return 0.5;
+            // Velocity boosts come before attacks (including attack cards that also add velocity), so later plays hit harder.
+            if (s.velocity > 0 && s.evade >= 0) return 1.5 + (s.attack > 0 ? 0.1 : 0.0);
+            if (s.attack > 0 && s.evade >= 0 && s.velocity >= 0) return 2.0 + (1.0 - Math.min(0.99, s.attack / 20.0)) * 1.5 + efficiency * 0.01;
+            if (s.evade > 0 && s.attack == 0 && s.velocity >= 0) return 4.0 + (1.0 - Math.min(0.99, s.evade / 20.0));
             return 8.0; // mixed or costly cards: play only once the useful ones are done
         }
         return 9.0; // unknown cards (e.g. Dynamite) last

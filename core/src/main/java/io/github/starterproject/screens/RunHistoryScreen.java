@@ -162,6 +162,13 @@ public class RunHistoryScreen implements Screen {
 
     private void build() {
         stage.clear();
+        Image backdrop = new Image(game.assets.get("backgrounds/main_menu.png", Texture.class));
+        backdrop.setFillParent(true);
+        stage.addActor(backdrop);
+        Image shade = new Image(white);
+        shade.setColor(0.02f, 0.04f, 0.09f, 0.80f);
+        shade.setFillParent(true);
+        stage.addActor(shade);
         pages = new ArrayList<>();
         leftPage = null;
         rightPage = null;
@@ -175,11 +182,11 @@ public class RunHistoryScreen implements Screen {
         group.setMinCheckCount(0);
         group.setMaxCheckCount(1);
         if (runs.isEmpty()) {
-            runList.add(new Label("No runs yet.", game.skin)).pad(10);
+            runList.add(new Label("No runs yet.", game.theme.body)).pad(10);
         }
         for (final RunRecord run : runs) {
             TextButton button = new TextButton((run.simulated ? "[SIM] " : "") + dateFormat.format(new Date(run.startedAt)) + "\n"
-                + describeOutcome(run) + "  |  Seed " + run.seed, game.skin, "toggle");
+                + describeOutcome(run) + "  |  Seed " + run.seed, game.theme.toggle);
             button.getLabel().setAlignment(Align.left);
             group.add(button);
             button.setChecked(run == selectedRun);
@@ -197,7 +204,7 @@ public class RunHistoryScreen implements Screen {
             runList.add(button).width(LIST_WIDTH - 30f).height(64f).padBottom(6f);
             runList.row();
         }
-        ScrollPane listScroll = new ScrollPane(runList, game.skin);
+        ScrollPane listScroll = new ScrollPane(runList, game.theme.scroll);
         listScroll.setScrollingDisabled(true, false);
         listScroll.setFadeScrollBars(false);
 
@@ -208,9 +215,11 @@ public class RunHistoryScreen implements Screen {
         bookHolder = new Group();
         bookHolder.setSize(pageWidth * 2f + COVER_PAD * 2f, pageHeight + COVER_PAD * 2f);
 
-        TextButton prev = new TextButton("< Prev", game.skin);
-        TextButton next = new TextButton("Next >", game.skin);
-        spreadLabel = new Label("", game.skin);
+        TextButton prev = new TextButton("< Prev", game.theme.button);
+        TextButton next = new TextButton("Next >", game.theme.button);
+        prev.getLabel().setFontScale(1.1f);
+        next.getLabel().setFontScale(1.1f);
+        spreadLabel = new Label("", game.theme.body);
         prev.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -233,7 +242,8 @@ public class RunHistoryScreen implements Screen {
         bookColumn.row();
         bookColumn.add(nav);
 
-        TextButton back = new TextButton("Back", game.skin);
+        TextButton back = new TextButton("Back", game.theme.accentButton);
+        back.getLabel().setFontScale(1.15f);
         back.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -244,7 +254,11 @@ public class RunHistoryScreen implements Screen {
         Table root = new Table();
         root.setFillParent(true);
         root.pad(20f);
-        root.add(new Label(heading, game.skin)).colspan(2).padBottom(10f);
+        Label headingLabel = new Label(heading.toUpperCase(), game.theme.title);
+        headingLabel.setFontScale(2f);
+        root.add(headingLabel).colspan(2).padBottom(2f);
+        root.row();
+        root.add(new Image(game.theme.divider)).colspan(2).width(360f).height(2f).padBottom(12f);
         root.row();
         root.add(listScroll).width(LIST_WIDTH).expandY().fillY().top();
         root.add(bookColumn).expand().center().padLeft(20f);
@@ -611,7 +625,7 @@ public class RunHistoryScreen implements Screen {
         seed.add(chip(run.seed, CHOSEN, CREAM));
         page.blocks.add(flowBlock(seed, 10f));
 
-        TextButton copy = new TextButton("Copy seed", game.skin);
+        TextButton copy = new TextButton("Copy seed", game.theme.button);
         copy.setSize(130f, 36f);
         final String seedCode = run.seed;
         copy.addListener(new ClickListener() {

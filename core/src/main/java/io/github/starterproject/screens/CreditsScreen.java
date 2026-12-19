@@ -26,7 +26,8 @@ public class CreditsScreen implements Screen {
         Table table = new Table();
         table.setFillParent(true);
 
-        Label credits = new Label("Credits", game.skin);
+        Label credits = new Label("Credits", game.theme.body);
+        credits.setFontScale(1.1f);
         String creditsText = "Game developed by Isaac Martin\n";
         creditsText += "Music: Icy Realm (7 and 8) by The Cynic Project / pixelsphere.org / cynicmusic.com\n";
 
@@ -36,7 +37,7 @@ public class CreditsScreen implements Screen {
         table.add(credits).pad(10);
         table.row();
 
-        TextButton returnToTitle = new TextButton("Return", game.skin);
+        TextButton returnToTitle = new TextButton("Return", game.theme.accentButton);
 
         table.add(returnToTitle).width(200).height(60).pad(10);
 

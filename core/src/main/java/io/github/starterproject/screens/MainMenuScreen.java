@@ -130,6 +130,7 @@ public class MainMenuScreen implements Screen {
                     game.screenStack.push(new MapScreen(game, true));
                     music.stop();
                 } else {
+                    showMessage("Could not load the saved run.");
                     updateContinueButton();
                 }
             }
@@ -218,6 +219,20 @@ public class MainMenuScreen implements Screen {
                 overlay.remove();
             }
         });
+    }
+
+    /** Shows a short message near the bottom of the screen that fades away. */
+    private void showMessage(String text) {
+        Label.LabelStyle style = new Label.LabelStyle(buttonFont, Color.SALMON);
+        Label label = new Label(text, style);
+        label.setFontScale(0.4f);
+        label.pack();
+        label.setPosition((stage.getWidth() - label.getWidth()) / 2f, 40f);
+        label.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence(
+            com.badlogic.gdx.scenes.scene2d.actions.Actions.delay(2.5f),
+            com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeOut(0.5f),
+            com.badlogic.gdx.scenes.scene2d.actions.Actions.removeActor()));
+        stage.addActor(label);
     }
 
     private void updateContinueButton() {

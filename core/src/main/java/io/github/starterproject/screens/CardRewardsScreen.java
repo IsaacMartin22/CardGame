@@ -102,7 +102,7 @@ public class CardRewardsScreen implements Screen {
             cardRow.add(cardActor).width(cardActor.getWidth()).height(cardActor.getHeight());
         }
 
-        TextButton skipButton = new TextButton("Skip", game.skin);
+        TextButton skipButton = new TextButton("Skip", game.theme.button);
         skipButton.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {

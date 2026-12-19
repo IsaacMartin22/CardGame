@@ -25,8 +25,8 @@ public class CharacterSelectScreen implements Screen {
         Table table = new Table();
         table.setFillParent(true);
 
-        TextButton resumeButton = new TextButton("Resume", game.skin);
-        TextButton saveAndQuit = new TextButton("Save and Quit", game.skin);
+        TextButton resumeButton = new TextButton("Resume", game.theme.button);
+        TextButton saveAndQuit = new TextButton("Save and Quit", game.theme.button);
 
         table.add(resumeButton).width(200).height(60).pad(10);
         table.row();

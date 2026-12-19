@@ -33,7 +33,7 @@ public class MerchantScreen implements Screen {
         Image backgroundImage = new Image(game.assets.get("backgrounds/merchant_background.png", Texture.class));
         backgroundImage.setFillParent(true);
 
-        TextButton continueButton = new TextButton("Continue", game.skin);
+        TextButton continueButton = new TextButton("Continue", game.theme.button);
 
         table.add(backgroundImage).fill().expand();
         table.row();

@@ -38,10 +38,12 @@ public class ControlsScreen implements Screen {
         dimOverlay.setTouchable(Touchable.enabled);
 
         Table modal = new Table(game.skin);
-        modal.setBackground("default-round");
+        modal.setBackground(game.theme.panel);
+        modal.pad(24f);
         modal.defaults().width(300).pad(8);
 
-        Label title = new Label("Controls", game.skin);
+        Label title = new Label("CONTROLS", game.theme.title);
+        title.setFontScale(1.9f);
         modal.add(title).padBottom(12);
         modal.row();
 
@@ -49,7 +51,7 @@ public class ControlsScreen implements Screen {
         addControlLine(modal, "D", "Open Deck Screen");
         addControlLine(modal, "M", "Go to Map Screen");
 
-        TextButton backButton = new TextButton("Back", game.skin);
+        TextButton backButton = new TextButton("Back", game.theme.accentButton);
         backButton.setWidth(300);
         backButton.setHeight(60);
         modal.row();

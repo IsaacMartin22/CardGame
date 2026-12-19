@@ -28,7 +28,7 @@ public class RunSave {
     public String character;
     public int currentHP;
     public int maxHP;
-    public int currentBlock;
+    public int currentEvade;
     public int gold;
     public int velocity;
 
@@ -51,7 +51,7 @@ public class RunSave {
         save.character = player.character.name();
         save.currentHP = player.currentHP;
         save.maxHP = player.maxHP;
-        save.currentBlock = player.currentBlock;
+        save.currentEvade = player.currentEvade;
         save.gold = player.gold;
         save.velocity = player.getVelocity();
 
@@ -69,7 +69,7 @@ public class RunSave {
         }
 
         for (Card card : game.deck.getCards()) {
-            save.deck.add(card.getClass().getSimpleName());
+            save.deck.add(card.getName()); // generated cards share one class, so the name is what identifies them
         }
         return save;
     }
@@ -89,7 +89,7 @@ public class RunSave {
         player.character = Player.Character.valueOf(character);
         player.currentHP = currentHP;
         player.maxHP = maxHP;
-        player.currentBlock = currentBlock;
+        player.currentEvade = currentEvade;
         player.gold = gold;
         player.setVelocity(Math.max(1, velocity));
 
@@ -107,7 +107,16 @@ public class RunSave {
 
         game.deck.getCards().clear();
         for (String cardName : deck) {
-            game.deck.addCard(createCard(cardName));
+            Card card = createCard(cardName);
+            if (card != null) {
+                game.deck.addCard(card);
+            } else {
+                // Saves from older versions can name cards that no longer exist; skip them instead of failing to load.
+                Gdx.app.error("RunSave", "Skipping unknown saved card: " + cardName);
+            }
+        }
+        if (game.deck.getCards().isEmpty()) {
+            game.deck.reset();
         }
     }
 
@@ -157,11 +166,7 @@ public class RunSave {
             case "Shelter": return new Shelter();
             case "Skewer": return new Skewer();
             case "Strike": return new Strike();
-            default: {
-                Card card = StatCards.create(name);
-                if (card == null) throw new IllegalArgumentException("Unknown saved card: " + name);
-                return card;
-            }
+            default: return StatCards.create(name); // null if unknown
         }
     }
 

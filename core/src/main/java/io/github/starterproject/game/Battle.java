@@ -31,10 +31,15 @@ public class Battle {
     private Turn turn;
     private int lastCardsDrawn;
 
+    // Player statuses (last for this battle only).
+    private int wobble;
+    private int slippery;
+    private int rattle;
+
     public Battle(TheGameClass game, BattleEnemy enemy) {
         this.game = game;
         this.random = game.runRandom.stream("battle", game.level.number, game.currentNodeIndex);
-        game.player.currentBlock = 0;
+        game.player.currentEvade = 0;
         this.enemy = enemy;
         this.hand = new Hand();
         this.drawPile = new ArrayList<>();
@@ -92,19 +97,21 @@ public class Battle {
         boolean played = false;
         boolean discardedAlready = false;
         if (card instanceof Strike) {
+            applyRattle();
             enemy.currentHP = Math.max(0, enemy.currentHP - 6 * game.player.getVelocity());
             played = true;
         }
         else if (card instanceof Skewer) {
+            applyRattle();
             enemy.currentHP = Math.max(0, enemy.currentHP - 9 * game.player.getVelocity());
             played = true;
         }
         else if (card instanceof Defend) {
-            game.player.currentBlock += 5 / game.player.getVelocity();
+            gainEvade(5);
             played = true;
         }
         else if (card instanceof Shelter) {
-            game.player.currentBlock += 8 / game.player.getVelocity();
+            gainEvade(8);
             played = true;
         }
         else if (card instanceof Search) {
@@ -119,16 +126,20 @@ public class Battle {
             StatCard stat = (StatCard) card;
             int velocity = game.player.getVelocity();
             if (stat.attack > 0) {
+                applyRattle();
                 enemy.currentHP = Math.max(0, enemy.currentHP - stat.attack * velocity);
             }
-            if (stat.block > 0) {
-                game.player.currentBlock += stat.block / velocity;
-            } else if (stat.block < 0) {
-                game.player.currentBlock = Math.max(0, game.player.currentBlock + stat.block);
+            if (stat.evade > 0) {
+                gainEvade(stat.evade);
+            } else if (stat.evade < 0) {
+                game.player.currentEvade = Math.max(0, game.player.currentEvade + stat.evade);
             }
             if (stat.velocity != 0) {
                 game.player.setVelocity(velocity + stat.velocity);
             }
+            wobble += stat.wobble;
+            slippery += stat.slippery;
+            rattle += stat.rattle;
             energy -= card.getCost();
             discardCardFromHand(handIndex);
             discardedAlready = true;
@@ -148,11 +159,12 @@ public class Battle {
         else {
             switch (card.getType()) {
                 case ATTACK:
+                    applyRattle();
                     enemy.currentHP = Math.max(0, enemy.currentHP - 30 * game.player.getVelocity());
                     played = true;
                     break;
                 case SKILL:
-                    game.player.currentBlock += 5 / game.player.getVelocity();
+                    gainEvade(5);
                     played = true;
                     break;
                 case POWER:
@@ -167,6 +179,30 @@ public class Battle {
         }
 
         return played;
+    }
+
+    /** Evade from cards is reduced by Slippery (never below 0). */
+    private void gainEvade(int amount) {
+        game.player.currentEvade += Math.max(0, amount - slippery);
+    }
+
+    /** Playing an attack hurts the player while Rattled; this ignores evade. */
+    private void applyRattle() {
+        if (rattle > 0) {
+            game.player.currentHP -= rattle;
+        }
+    }
+
+    public int getWobble() {
+        return wobble;
+    }
+
+    public int getSlippery() {
+        return slippery;
+    }
+
+    public int getRattle() {
+        return rattle;
     }
 
     public Card discardCardFromHand(int handIndex) {
@@ -198,19 +234,24 @@ public class Battle {
         discardHand();
         turn = Turn.ENEMY;
 
+        if (slippery > 0) {
+            slippery--;
+        }
+
         int incomingDamage = enemy.attackDamage;
-        int blocked = Math.min(game.player.currentBlock, incomingDamage);
-        game.player.currentBlock -= blocked;
+        int blocked = Math.min(game.player.currentEvade, incomingDamage);
+        game.player.currentEvade -= blocked;
         incomingDamage -= blocked;
         game.player.currentHP -= incomingDamage;
-        game.player.currentBlock = 0;
+        game.player.currentEvade = 0;
         return incomingDamage;
     }
 
     public int endEnemyTurn() {
         turn = Turn.PLAYER;
-        energy = ENERGY_PER_TURN;
-        game.player.currentBlock = 0;
+        energy = Math.max(0, ENERGY_PER_TURN - wobble);
+        wobble = 0; // Wobble only costs energy on the turn right after it was gained.
+        game.player.currentEvade = 0;
         return drawCards(Hand.HAND_LIMIT);
     }
 
@@ -218,10 +259,10 @@ public class Battle {
         return energy;
     }
 
-    /** True if the player has the energy, and the block/velocity the card needs, to play it right now. */
+    /** True if the player has the energy, and the evade/velocity the card needs, to play it right now. */
     public boolean canPlay(Card card) {
         return card != null && card.getCost() <= energy
-            && card.isPlayable(game.player.currentBlock, game.player.getVelocity());
+            && card.isPlayable(game.player.currentEvade, game.player.getVelocity());
     }
 
     public Turn getTurn() {
@@ -266,8 +307,8 @@ public class Battle {
         return enemy.maxHP;
     }
 
-    public int getEnemyBlock() {
-        return enemy.currentBlock;
+    public int getEnemyEvade() {
+        return enemy.currentEvade;
     }
 
     public BattleEnemy getEnemy() {
@@ -282,8 +323,8 @@ public class Battle {
         return game.player.maxHP;
     }
 
-    public int getPlayerBlock() {
-        return game.player.currentBlock;
+    public int getPlayerEvade() {
+        return game.player.currentEvade;
     }
 
     public int getPlayerVelocity() {

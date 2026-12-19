@@ -19,7 +19,7 @@ public class Defend extends Card {
 
     @Override
     public String getDescription() {
-        return "Gain 5 Block.";
+        return "Gain 5 Evade.";
     }
 
     @Override
